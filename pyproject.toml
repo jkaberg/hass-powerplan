@@ -24,7 +24,7 @@ package = false
 
 [dependency-groups]
 dev = [
-    "highspy>=1.16.0",
+    "highspy>=1.16.1",
     "hypothesis",
     "mypy",
     "pytest",
