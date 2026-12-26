@@ -7,6 +7,7 @@ Kartverket's captured responses. Sockets stay closed throughout.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -118,6 +119,22 @@ def fri(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, list[Any]]]:
     base.register(FriNettleie)
     yield seen
     base.unregister(fri_nettleie.KEY)
+
+
+def _holds_postcode(value: object, postcode: str) -> bool:
+    """Whether the postcode stands on its own in any key or value.
+
+    Floats are skipped and a match inside a longer run is ignored: measured
+    values, timestamps and ids hold any four digits by chance.
+    """
+    if isinstance(value, dict):
+        value = [*value.keys(), *value.values()]
+    if isinstance(value, list | tuple):
+        return any(_holds_postcode(item, postcode) for item in value)
+    if isinstance(value, str):
+        alone = rf"(?<![0-9A-Za-z]){postcode}(?![0-9A-Za-z])"
+        return re.search(alone, value) is not None
+    return value == int(postcode) and not isinstance(value, float)
 
 
 def _options(result: dict[str, Any], field: str) -> list[str]:
@@ -389,7 +406,8 @@ async def test_37_diagnostics_carry_the_copys_provenance_and_never_the_postcode(
     assert diagnostics["tariff"]["source"] == "fakenett"
     assert diagnostics["tariff"]["tier"] == "T1b"
     assert diagnostics["tariff"]["credit"][0]["licence"] == "CC BY 4.0"
-    assert "7010" not in str(diagnostics)
+    assert diagnostics["entry"]["data"][CONF_POSTCODE] == "**REDACTED**"
+    assert not _holds_postcode(diagnostics, "7010")
     await hass.config_entries.async_unload(entry.entry_id)
 
 
