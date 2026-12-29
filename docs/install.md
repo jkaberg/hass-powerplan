@@ -26,10 +26,9 @@ PowerPlan uses these integrations when they are set up: the grid meter's power r
 
 [![Open your Home Assistant instance and open PowerPlan in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jkaberg&repository=hass-powerplan&category=integration)
 
-1. Select the button above. Or go to **HACS**, open the menu at the top right, and select **Custom repositories**.
-2. If HACS asks, add `https://github.com/jkaberg/hass-powerplan` with the type **Integration**.
-3. Select **PowerPlan**, then **Download**.
-4. Restart Home Assistant: go to **Settings**, open the menu at the top right, and select **Restart Home Assistant**.
+1. Select the button above. Or go to **HACS** and search for **PowerPlan**.
+2. Select **PowerPlan**, then **Download**.
+3. Restart Home Assistant: go to **Settings**, open the menu at the top right, and select **Restart Home Assistant**.
 
 ## Install by hand
 
