@@ -96,6 +96,36 @@ async def test_a_water_heater_gets_its_next_legionella_sensor(
     assert dt_util.parse_datetime(state.state) == status.legionella_due_at
 
 
+async def test_a_tank_on_a_plain_switch_is_accepted(
+    hass: HomeAssistant, site: MockConfigEntry, charger: FakeHouse
+) -> None:
+    """A cylinder on a relay, its own thermostat inside, is a `SWITCH` tank (D4 §6.3)."""
+    result = dict(
+        await hass.config_entries.subentries.async_init(
+            (site.entry_id, SUBENTRY_LOAD), context={"source": SOURCE_USER}
+        )
+    )
+    result = await _answer(hass, result, type="water_heater")
+    result = await _answer(hass, result, device=charger.loads["sauna"].device_id)
+    result = await past_match(hass, result)
+    assert result["step_id"] == "data_points", result
+    result = await _answer(hass, result, **shown(result))
+
+    assert result["step_id"] == "questions", result
+    defaults = result["data_schema"]({})
+    assert defaults["control"] == "relay"
+    assert defaults["mechanical_thermostat"] is True
+    result = await _answer(hass, result, **defaults)
+    assert result["step_id"] == "review", result
+    result = await _answer(hass, result, **{**result["data_schema"]({}), "name": "Tank"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result
+
+    sub = next(s for s in site.subentries.values() if s.subentry_type == SUBENTRY_LOAD)
+    assert sub.data["type"] == "water_heater"
+    assert sub.data["profile"] == "generic_switch"
+    assert sub.data["params"]["kind"] == "switch"
+
+
 async def test_a_load_never_asked_for_a_legionella_cycle_has_no_sensor(
     hass: HomeAssistant, site: MockConfigEntry, charger: FakeHouse
 ) -> None:
