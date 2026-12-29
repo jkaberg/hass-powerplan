@@ -16,3 +16,6 @@
 - [ ] `uv run mypy custom_components/powerplan/core` is clean.
 - [ ] The fast suite passes (see `CONTRIBUTING.md`).
 - [ ] New or changed behaviour is tested in Home Assistant, with redacted debug logs attached.
+
+## AI assistance
+- Say so if any part of this PR was made with AI. Read and test every line yourself, and be ready to explain why each change is there. Unreviewed AI output will need significant revisions.
