@@ -11,6 +11,7 @@ plan says nothing and the allocator controls it against the ceiling (HLD §3).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 
 import pytest
@@ -35,6 +36,7 @@ from custom_components.powerplan.core.strategies import (
     replan_due,
     supports,
 )
+from custom_components.powerplan.core.strategies import context as view_context
 from tests.core.strategies.conftest import (
     DEPARTURE,
     NOW,
@@ -272,3 +274,14 @@ def test_an_arrival_is_a_deadline_with_the_energy_it_needs() -> None:
     assert first(found).at == arrival  # type: ignore[union-attr]
     assert found[0].required_kwh == pytest.approx(store.capacity_kwh_per_unit() * (24.0 - 20.0))
     assert "by" in found[0].reason
+
+
+def test_a_load_rebuilt_every_tick_keeps_one_cached_view() -> None:
+    """A knob override builds a new `Load` each tick; the cache holds the last one only."""
+    load = ev_load()
+    LoadView.of(load, demand())
+    before = len(view_context._STATIC)
+    for priority in range(50):
+        rebuilt = replace(load, config=replace(load.config, priority=priority))
+        assert LoadView.of(rebuilt, demand()).priority == priority
+    assert len(view_context._STATIC) == before
