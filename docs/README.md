@@ -14,7 +14,7 @@ PowerPlan starts in trial mode. It shows what it would do, and changes nothing u
 
 ## What it needs
 
-- Home Assistant and HACS, as [Install](install.md) lists them.
+- Home Assistant, with HACS if it is older than 2026.11, as [Install](install.md) lists them.
 - A power reading from your electricity meter, for example a HAN or P1 reader, to protect the fuse and the capacity step.
 - Electricity prices in Home Assistant, for example from the Nord Pool integration, to find the cheap hours.
 - Appliances you can already switch or set from Home Assistant.

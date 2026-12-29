@@ -3,7 +3,7 @@
 
 # Install PowerPlan
 
-Install PowerPlan through HACS, then add it to Home Assistant. This page also covers updating and removing it.
+Install PowerPlan from the Marketplace, or through HACS on an older Home Assistant, then add it to Home Assistant. This page also covers updating and removing it.
 
 <a name="requirements"></a>
 ## Requirements
@@ -21,8 +21,21 @@ Home Assistant installs the packages under **Installs** when it starts PowerPlan
 
 PowerPlan uses these integrations when they are set up: the grid meter's power reading, the Nord Pool integration for prices, a weather entity, and the integrations your appliances already use.
 
+<a name="marketplace"></a>
+## Install from the Marketplace
+
+For Home Assistant 2026.11 or newer. HACS is built in there as the [Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+[![Open your Home Assistant instance and open PowerPlan in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jkaberg&repository=hass-powerplan&category=integration)
+
+1. Select the button above. Or go to **Settings** > **Marketplace** and search for **PowerPlan**.
+2. Select **Install**, and confirm.
+3. If Home Assistant asks for a restart, go to **Settings** > **Repairs** ([open](https://my.home-assistant.io/redirect/repairs/)) and restart from there.
+
 <a name="hacs"></a>
 ## Install through HACS
+
+For Home Assistant 2026.10 or older.
 
 [![Open your Home Assistant instance and open PowerPlan in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jkaberg&repository=hass-powerplan&category=integration)
 
@@ -52,10 +65,10 @@ A manual install does not update itself. Repeat these steps for each new release
 <a name="update"></a>
 ## Update
 
-HACS shows an update for PowerPlan when a new version is out.
+Home Assistant shows an update for PowerPlan when a new version is out.
 
 1. Read what changed on the [releases page](https://github.com/jkaberg/hass-powerplan/releases).
-2. Select the update under **Settings** > **Updates**, or in HACS, and install it.
+2. Select the update under **Settings** > **Updates** and install it.
 3. Restart Home Assistant.
 
 Your homes, appliances, and learned data stay as they are.
@@ -66,7 +79,7 @@ Your homes, appliances, and learned data stay as they are.
 1. Go to **Settings** > **Devices & services** > **PowerPlan** ([open](https://my.home-assistant.io/redirect/integration/?domain=powerplan)).
 2. For each home, open the menu next to it and select **Delete**. PowerPlan first hands every appliance back, so nothing stays paused.
 3. If you added PowerPlan's dashboard, delete it under **Settings** > **Dashboards** ([open](https://my.home-assistant.io/redirect/lovelace_dashboards/)).
-4. In HACS, open **PowerPlan**, open the menu, and select **Remove**.
+4. In **Settings** > **Marketplace**, open **PowerPlan**, open the menu, and select **Uninstall**. In HACS, select **Remove**.
 5. Restart Home Assistant.
 
 The history of PowerPlan's sensors stays in Home Assistant's recorder until it ages out.

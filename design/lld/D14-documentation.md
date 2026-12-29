@@ -50,7 +50,7 @@ Five patterns recur. P1: a start path kept apart from the reference (all eight).
 | HACS resolves a relative image path against the HA page, so the image breaks. Absolute URLs work | [meshmonitor PR #18](https://github.com/X-Faktor-Technologies/home-assistant-meshmonitor/pull/18) |
 | Mermaid, math, footnotes, task lists and `<details>` render in `.md` files | GitHub docs above |
 | HA's markdown (flow descriptions, the markdown card) is marked.js with GFM. The markdown card has `<ha-alert>`. GitHub's `> [!NOTE]` syntax is not documented there | [markdown card](https://www.home-assistant.io/dashboards/markdown/) |
-| My Home Assistant links: `integration/?domain=`, `config_flow_start/?domain=`, `hacs_repository/?owner=&repository=&category=`, `repairs`, `config_energy`, `lovelace_dashboards`, `logs`, `system_health` | [my.home-assistant.io FAQ](https://my.home-assistant.io/faq/) |
+| My Home Assistant links: `integration/?domain=`, `config_flow_start/?domain=`, `hacs_repository/?owner=&repository=&category=`, `marketplace_repository/` with the same three (HA 2026.11 and newer), `repairs`, `config_energy`, `lovelace_dashboards`, `logs`, `system_health` | [my.home-assistant.io FAQ](https://my.home-assistant.io/faq/) |
 | MkDocs Material renders GitHub's alert syntax through `markdown-callouts`, so pages written for GitHub move to a site unchanged | [markdown-callouts](https://oprypin.github.io/markdown-callouts/index.html) |
 
 ### 2.2 Decisions
@@ -273,7 +273,7 @@ Tensio's capacity steps are listed in its tariff sheet.[^tensio]
 
 ### 5.3 Links into the household's Home Assistant
 
-An instruction that names an HA screen gets a My link after the path, where a redirect exists: `**Settings** > **Repairs** ([open](https://my.home-assistant.io/redirect/repairs/))`. The redirects used are `integration/?domain=powerplan`, `config_flow_start/?domain=powerplan`, `hacs_repository/?owner=jkaberg&repository=hass-powerplan&category=integration`, `repairs`, `config_energy`, `lovelace_dashboards`, `logs` and `system_health`. `install.md` and the root README use the badge form for the first three.
+An instruction that names an HA screen gets a My link after the path, where a redirect exists: `**Settings** > **Repairs** ([open](https://my.home-assistant.io/redirect/repairs/))`. The redirects used are `integration/?domain=powerplan`, `config_flow_start/?domain=powerplan`, `hacs_repository/?owner=jkaberg&repository=hass-powerplan&category=integration`, `marketplace_repository/` with the same query, `repairs`, `config_energy`, `lovelace_dashboards`, `logs` and `system_health`. `install.md` and the root README use the badge form for the first three.
 
 ### 5.4 Where the integration links to the pages
 
@@ -340,7 +340,7 @@ The prose around a block is written by hand. A value the prose repeats - a defau
 
 ### 5.8 The root README
 
-HACS renders the root `README.md` (`render_readme: true`) as the store page. So it uses **absolute URLs only** (`raw.githubusercontent.com` for images) and no `<picture>`, alert, mermaid or `<details>`. Its contents: the brand image, the badges (CI, nightly, the latest release, HACS custom, the HA floor), one paragraph on what PowerPlan does for a home and one on why it exists, the bullets on what it does - none with a count a generated table owns, so it never goes stale - the plans and the devices it supports out of the box as the `readme_plans` and `readme_devices` blocks (§5.6, D-0708), requirements, the install and setup steps with the HACS and "add integration" My buttons, "Read the documentation" → `docs/README.md`, and one line for contributors → `CONTRIBUTING.md`.
+HACS renders the root `README.md` (`render_readme: true`) as the store page. So it uses **absolute URLs only** (`raw.githubusercontent.com` for images) and no `<picture>`, alert, mermaid or `<details>`. Its contents: the brand image, the badges (CI, nightly, the latest release, the Marketplace, the HA floor), one paragraph on what PowerPlan does for a home and one on why it exists, the bullets on what it does - none with a count a generated table owns, so it never goes stale - the plans and the devices it supports out of the box as the `readme_plans` and `readme_devices` blocks (§5.6, D-0708), requirements, the install and setup steps with the Marketplace, HACS and "add integration" My buttons, "Read the documentation" → `docs/README.md`, and one line for contributors → `CONTRIBUTING.md`.
 
 ### 5.9 Keeping the pages current
 

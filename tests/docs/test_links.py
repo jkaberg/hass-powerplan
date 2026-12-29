@@ -39,6 +39,7 @@ MY_REDIRECTS = frozenset(
         "integration",
         "config_flow_start",
         "hacs_repository",
+        "marketplace_repository",
         "repairs",
         "config_energy",
         "lovelace_dashboards",
