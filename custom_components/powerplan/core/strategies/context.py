@@ -565,16 +565,16 @@ class LoadView:
         )
 
 
-#: The fields of a `LoadView` that depend on the load alone, per load object -
-#: the planner and the allocator ask for a view of every load every tick, and
-#: none of these can change without a new `Load`. The load itself is
-#: kept in the entry, so its `id` cannot be reused while the entry lives.
-_STATIC: dict[int, tuple[Load, dict[str, Any], dict[str, Any]]] = {}
+#: The fields of a `LoadView` that depend on the load alone, per load id - the
+#: planner and the allocator ask for a view of every load every tick, and none
+#: of these can change without a new `Load`. The engine builds a new `Load` every
+#: tick for a load with a knob override, so an entry is replaced, never added.
+_STATIC: dict[str, tuple[Load, dict[str, Any], dict[str, Any]]] = {}
 
 
 def _static_fields(load: Load) -> tuple[dict[str, Any], dict[str, Any]]:
     """Return the view's load-only fields and, apart, the params each view copies."""
-    hit = _STATIC.get(id(load))
+    hit = _STATIC.get(load.config.load_id)
     if hit is not None and hit[0] is load:
         return hit[1], hit[2]
     params = dict(load.config.strategy_params)
@@ -609,7 +609,7 @@ def _static_fields(load: Load) -> tuple[dict[str, Any], dict[str, Any]]:
         "max_pauses": getattr(load.device_type, "max_pauses", None),
         "setpoint_step_k": getattr(load.kind, "step_k", None),
     }
-    _STATIC[id(load)] = (load, static, params)
+    _STATIC[load.config.load_id] = (load, static, params)
     return static, params
 
 
