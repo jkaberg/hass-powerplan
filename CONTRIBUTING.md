@@ -114,7 +114,7 @@ Writing a page:
 - English only, American spelling, sentence-case headings. Screen labels exactly as `en.json` has them, in bold.
 - A generated block (`<!-- generated:begin … -->`) comes from its source: change the source and run `uv run python tools/docs.py --write`. Don't edit the block by hand.
 - Screenshots come from a development instance with the example home, light theme, at most 250 KB, with alt text.
-- The root `README.md` is HACS's store page, so absolute URLs only, and no alerts, mermaid or `<details>`.
+- The root `README.md` is the Marketplace page, so absolute URLs only, and no alerts, mermaid or `<details>`.
 
 In code, every URL is built through `doclinks` over `const.DOCS_URL`. A translation string never holds a URL, only a `{docs}` placeholder.
 

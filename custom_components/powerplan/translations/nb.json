@@ -1879,13 +1879,13 @@
         "generic_list": "En prisliste i et attributt",
         "hourly_attributes": "Ett attributt per time",
         "nordpool_core": "Nord Pool",
-        "nordpool_hacs": "Nord Pool (HACS)",
+        "nordpool_hacs": "Nord Pool (Marketplace)",
         "octopus_energy": "Octopus Energy",
         "pvpc": "PVPC",
         "stromligning": "Strømligning",
         "tge": "TGE",
         "tibber_action": "Tibber",
-        "tibber_prices": "Tibber Prices (HACS)",
+        "tibber_prices": "Tibber Prices (Marketplace)",
         "zonneplan_one": "Zonneplan"
       }
     },

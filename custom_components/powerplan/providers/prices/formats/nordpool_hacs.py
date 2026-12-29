@@ -55,7 +55,7 @@ class NordpoolHacs:
         if not isinstance(currency, str) or not currency:
             raise SourceParseError(
                 f"{state.entity_id} has no `currency` attribute; "
-                "this does not look like a HACS Nord Pool sensor"
+                "this does not look like a Marketplace Nord Pool sensor"
             )
 
         raw_unit = state.attributes.get("unit")

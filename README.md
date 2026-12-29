@@ -3,7 +3,7 @@
 [![CI](https://github.com/jkaberg/hass-powerplan/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jkaberg/hass-powerplan/actions/workflows/ci.yml)
 [![Nightly](https://github.com/jkaberg/hass-powerplan/actions/workflows/nightly.yml/badge.svg)](https://github.com/jkaberg/hass-powerplan/actions/workflows/nightly.yml)
 [![Release](https://img.shields.io/github/v/release/jkaberg/hass-powerplan?include_prereleases&sort=semver)](https://github.com/jkaberg/hass-powerplan/releases)
-[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![Home Assistant Marketplace](https://img.shields.io/badge/Home%20Assistant-Marketplace-18BCF2.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![Home Assistant 2026.3 or newer](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2.svg)](https://www.home-assistant.io/)
 [![Discussions](https://img.shields.io/github/discussions/jkaberg/hass-powerplan)](https://github.com/jkaberg/hass-powerplan/discussions)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/jkaberg)
@@ -77,23 +77,13 @@ PowerPlan recognizes these devices when you add an appliance, and steers each th
 
 ### Marketplace
 
-For Home Assistant 2026.11 or newer, where HACS is built in as the Marketplace.
-
 [![Open your Home Assistant instance and open PowerPlan in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=jkaberg&repository=hass-powerplan&category=integration)
 
 1. Select the button above. Or go to **Settings** > **Marketplace** and search for **PowerPlan**.
-2. Select **Install**, and confirm.
+2. Select **Install**, check the version and select **Install** again.
 3. Restart Home Assistant if it asks you to.
 
-### HACS
-
-For Home Assistant 2026.10 or older.
-
-[![Open your Home Assistant instance and open PowerPlan in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jkaberg&repository=hass-powerplan&category=integration)
-
-1. Select the button above. Or open **HACS** and search for **PowerPlan**.
-2. Select **PowerPlan**, then **Download**.
-3. Restart Home Assistant.
+The [Marketplace](https://www.home-assistant.io/integrations/marketplace/) is built into Home Assistant 2026.11 and newer. On an older version, update Home Assistant first or install manually.
 
 ### Manual
 

@@ -55,12 +55,12 @@ The chargers and devices PowerPlan knows how to steer, and the ones it cannot. W
 <a name="anker_solix"></a>
 ## `anker_solix`
 
-An Anker Solarbank through the Anker Solix integration from HACS. Its own panels charge it; PowerPlan sets only how much it gives your home, through its system output preset. Anker's cloud updates every 5 minutes, so PowerPlan changes it at most that often.
+An Anker Solarbank through the Anker Solix integration from the Marketplace. Its own panels charge it; PowerPlan sets only how much it gives your home, through its system output preset. Anker's cloud updates every 5 minutes, so PowerPlan changes it at most that often.
 
 <a name="e3dc_rscp"></a>
 ## `e3dc_rscp`
 
-An E3/DC home power station, through the E3/DC Remote Storage Control Protocol integration from HACS. PowerPlan sets its power mode - charging from the grid, discharging, or idle to hold the charge - with the power. The integration repeats the mode while Home Assistant runs, and the E3/DC returns to normal operation when Home Assistant stops.
+An E3/DC home power station, through the E3/DC Remote Storage Control Protocol integration from the Marketplace. PowerPlan sets its power mode - charging from the grid, discharging, or idle to hold the charge - with the power. The integration repeats the mode while Home Assistant runs, and the E3/DC returns to normal operation when Home Assistant stops.
 
 <a name="easee_ble"></a>
 ## `easee_ble`
@@ -75,22 +75,22 @@ An Easee charger through Easee's cloud integration. PowerPlan sets the charger's
 <a name="ecoflow_cloud"></a>
 ## `ecoflow_cloud`
 
-An EcoFlow PowerStream through the EcoFlow Cloud integration from HACS. Its own panels charge it; PowerPlan sets only how much power it gives your home.
+An EcoFlow PowerStream through the EcoFlow Cloud integration from the Marketplace. Its own panels charge it; PowerPlan sets only how much power it gives your home.
 
 <a name="foxess_modbus"></a>
 ## `foxess_modbus`
 
-A Fox ESS hybrid inverter's battery (H1, H3, KH, AIO and their rebrands), through the FoxESS - Modbus integration from HACS. PowerPlan switches its work mode to charge or discharge the battery at the power it sets; to hold the battery's charge for later it uses Back-up. The integration keeps the command alive while Home Assistant runs, and the inverter drops it when Home Assistant stops.
+A Fox ESS hybrid inverter's battery (H1, H3, KH, AIO and their rebrands), through the FoxESS - Modbus integration from the Marketplace. PowerPlan switches its work mode to charge or discharge the battery at the power it sets; to hold the battery's charge for later it uses Back-up. The integration keeps the command alive while Home Assistant runs, and the inverter drops it when Home Assistant stops.
 
 <a name="fronius"></a>
 ## `fronius`
 
-A Fronius GEN24 battery, through Home Assistant's own Fronius integration. PowerPlan can hold the battery's charge, by limiting its discharge to 0 %, and lets it run on its own otherwise; it cannot make it charge or discharge. Switch on **Inverter control via Modbus** on the inverter first; without it the integration has no settings to change. For charging and discharging on command, use the Fronius Modbus integration from HACS instead.
+A Fronius GEN24 battery, through Home Assistant's own Fronius integration. PowerPlan can hold the battery's charge, by limiting its discharge to 0 %, and lets it run on its own otherwise; it cannot make it charge or discharge. Switch on **Inverter control via Modbus** on the inverter first; without it the integration has no settings to change. For charging and discharging on command, use the Fronius Modbus integration from the Marketplace instead.
 
 <a name="fronius_modbus"></a>
 ## `fronius_modbus`
 
-A Fronius GEN24 or Verto battery, through the Fronius Modbus integration from HACS. PowerPlan sets the storage control mode to Charge from Grid or Discharge to Grid and then the power; to hold the battery's charge for later it uses Block Discharging. Switch on **Inverter control via Modbus** on the inverter first.
+A Fronius GEN24 or Verto battery, through the Fronius Modbus integration from the Marketplace. PowerPlan sets the storage control mode to Charge from Grid or Discharge to Grid and then the power; to hold the battery's charge for later it uses Block Discharging. Switch on **Inverter control via Modbus** on the inverter first.
 
 <a name="generic_climate"></a>
 ## `generic_climate`
@@ -110,7 +110,7 @@ Anything on a switch or a smart plug, with a power sensor if it has one. PowerPl
 <a name="goecharger_api2"></a>
 ## `goecharger_api2`
 
-A go-e charger through the go-e Charger API v2 integration from HACS. Enable its **Car state [CODE]** sensor: PowerPlan reads whether a car is connected from it.
+A go-e charger through the go-e Charger API v2 integration from the Marketplace. Enable its **Car state [CODE]** sensor: PowerPlan reads whether a car is connected from it.
 
 <a name="goodwe"></a>
 ## `goodwe`
@@ -125,7 +125,7 @@ A Growatt MIN, SPH or MIX battery, through Home Assistant's own Growatt integrat
 <a name="huawei_solar"></a>
 ## `huawei_solar`
 
-A Huawei LUNA battery behind a SUN2000 inverter, through the Huawei Solar integration from HACS. PowerPlan charges and discharges it for up to an hour at a time. If PowerPlan stops, the battery goes back to its own mode within the hour. To hold the battery's charge for later, PowerPlan sets its maximum discharging power to 0, and puts it back when the battery may discharge again.
+A Huawei LUNA battery behind a SUN2000 inverter, through the Huawei Solar integration from the Marketplace. PowerPlan charges and discharges it for up to an hour at a time. If PowerPlan stops, the battery goes back to its own mode within the hour. To hold the battery's charge for later, PowerPlan sets its maximum discharging power to 0, and puts it back when the battery may discharge again.
 
 <a name="homewizard"></a>
 ## `homewizard`
@@ -135,17 +135,17 @@ HomeWizard Plug-In Batteries, through Home Assistant's HomeWizard integration. P
 <a name="marstek_local_api"></a>
 ## `marstek_local_api`
 
-A Marstek Venus battery, through the Marstek Local API integration from HACS. PowerPlan charges and discharges it in passive mode for up to an hour at a time, and presses **Auto mode** to hand it back. If you used its AI mode, PowerPlan puts it back when you stop steering the battery.
+A Marstek Venus battery, through the Marstek Local API integration from the Marketplace. PowerPlan charges and discharges it in passive mode for up to an hour at a time, and presses **Auto mode** to hand it back. If you used its AI mode, PowerPlan puts it back when you stop steering the battery.
 
 <a name="marstek_modbus"></a>
 ## `marstek_modbus`
 
-A Marstek Venus battery, through the Marstek Venus Modbus integration from HACS. PowerPlan turns on RS485 control and tells the battery to charge, discharge or stand by, at the power it sets; with RS485 control off, the battery runs its own work mode again. Enable the integration's control entities first: it ships them disabled.
+A Marstek Venus battery, through the Marstek Venus Modbus integration from the Marketplace. PowerPlan turns on RS485 control and tells the battery to charge, discharge or stand by, at the power it sets; with RS485 control off, the battery runs its own work mode again. Enable the integration's control entities first: it ships them disabled.
 
 <a name="ocpp"></a>
 ## `ocpp`
 
-Any charger that speaks OCPP 1.6, through the OCPP integration from HACS: ABB, Alfen, CTEK, EVBox, Vestel, Etrel, Autel and others. PowerPlan sets the charge point's maximum current, and pauses charging by setting it to 0 A.
+Any charger that speaks OCPP 1.6, through the OCPP integration from the Marketplace: ABB, Alfen, CTEK, EVBox, Vestel, Etrel, Autel and others. PowerPlan sets the charge point's maximum current, and pauses charging by setting it to 0 A.
 
 <a name="peblar"></a>
 ## `peblar`
@@ -155,52 +155,52 @@ A Peblar charger through Home Assistant's Peblar integration, over your home net
 <a name="saj_h2_modbus"></a>
 ## `saj_h2_modbus`
 
-A SAJ H2 inverter's battery, through the SAJ H2 Modbus integration from HACS. PowerPlan uses its passive charge and discharge, with the power as a share of the inverter's rate: set the battery's charge and discharge power right in PowerPlan, because that is what the share is taken from.
+A SAJ H2 inverter's battery, through the SAJ H2 Modbus integration from the Marketplace. PowerPlan uses its passive charge and discharge, with the power as a share of the inverter's rate: set the battery's charge and discharge power right in PowerPlan, because that is what the share is taken from.
 
 <a name="sessy"></a>
 ## `sessy`
 
-A Sessy battery, through the Sessy integration from HACS. PowerPlan sets its power strategy to API and gives it a power; Net zero is how it runs on its own, and Idle holds its charge. If you used its Dynamic strategy, PowerPlan puts it back when you stop steering the battery.
+A Sessy battery, through the Sessy integration from the Marketplace. PowerPlan sets its power strategy to API and gives it a power; Net zero is how it runs on its own, and Idle holds its charge. If you used its Dynamic strategy, PowerPlan puts it back when you stop steering the battery.
 
 <a name="sigen"></a>
 ## `sigen`
 
-A Sigenergy battery through the Sigenergy integration from HACS. PowerPlan switches its remote control mode between charging, discharging and maximum self consumption, and keeps remote control on. To hold the battery's charge for later, PowerPlan sets its maximum discharging limit to 0. The integration ships its controls turned off: switch off its read-only mode in the integration's options, then enable the **Remote EMS Control Mode** entity.
+A Sigenergy battery through the Sigenergy integration from the Marketplace. PowerPlan switches its remote control mode between charging, discharging and maximum self consumption, and keeps remote control on. To hold the battery's charge for later, PowerPlan sets its maximum discharging limit to 0. The integration ships its controls turned off: switch off its read-only mode in the integration's options, then enable the **Remote EMS Control Mode** entity.
 
 <a name="solaredge_modbus_multi"></a>
 ## `solaredge_modbus_multi`
 
-A SolarEdge StorEdge battery, through the SolarEdge Modbus Multi integration from HACS. PowerPlan puts the storage into remote control and sets the command mode and its power. A command lapses after an hour to maximum self-consumption, so the battery runs on its own if PowerPlan stops. Switch on **Power Control Options** in the integration's options first. The battery's state of charge is on its own device: choose it when you add the battery.
+A SolarEdge StorEdge battery, through the SolarEdge Modbus Multi integration from the Marketplace. PowerPlan puts the storage into remote control and sets the command mode and its power. A command lapses after an hour to maximum self-consumption, so the battery runs on its own if PowerPlan stops. Switch on **Power Control Options** in the integration's options first. The battery's state of charge is on its own device: choose it when you add the battery.
 
 <a name="solarman"></a>
 ## `solarman`
 
-A Deye or Sunsynk hybrid inverter's battery, through the Solarman integration from HACS. PowerPlan sets the state of charge of all six of its time-of-use programs at once - your reserve to run on its own, the charge now to hold, your charge target with grid charging to charge - and turns time of use on for every day. The programs' times stay yours. The inverter sets the power, and PowerPlan changes the programs at most every five minutes.
+A Deye or Sunsynk hybrid inverter's battery, through the Solarman integration from the Marketplace. PowerPlan sets the state of charge of all six of its time-of-use programs at once - your reserve to run on its own, the charge now to hold, your charge target with grid charging to charge - and turns time of use on for every day. The programs' times stay yours. The inverter sets the power, and PowerPlan changes the programs at most every five minutes.
 
 <a name="solax_modbus"></a>
 ## `solax_modbus`
 
-A SolaX hybrid inverter's battery, or a rebranded one, through the SolaX Inverter Modbus integration from HACS. PowerPlan uses its remote control: it sets the power, then presses the trigger. To hold the battery's charge for later it uses the remote control's *No Discharge* mode. If PowerPlan stops, the inverter goes back to its own mode within the hour.
+A SolaX hybrid inverter's battery, or a rebranded one, through the SolaX Inverter Modbus integration from the Marketplace. PowerPlan uses its remote control: it sets the power, then presses the trigger. To hold the battery's charge for later it uses the remote control's *No Discharge* mode. If PowerPlan stops, the inverter goes back to its own mode within the hour.
 
 <a name="solax_modbus_sofar"></a>
 ## `solax_modbus_sofar`
 
-A Sofar HYD inverter's battery, through the SolaX Inverter Modbus integration from HACS. PowerPlan puts it into passive mode, sets the battery's power and presses **Passive: Update Battery Charge/Discharge**; to hold the charge for later it keeps the battery from discharging.
+A Sofar HYD inverter's battery, through the SolaX Inverter Modbus integration from the Marketplace. PowerPlan puts it into passive mode, sets the battery's power and presses **Passive: Update Battery Charge/Discharge**; to hold the charge for later it keeps the battery from discharging.
 
 <a name="solis_cloud_control"></a>
 ## `solis_cloud_control`
 
-A Solis inverter's battery, through the Solis Cloud Control integration from HACS. PowerPlan steers it by its reserve and by charging it from the grid up to your charge target; the inverter sets the power.
+A Solis inverter's battery, through the Solis Cloud Control integration from the Marketplace. PowerPlan steers it by its reserve and by charging it from the grid up to your charge target; the inverter sets the power.
 
 <a name="solis_modbus"></a>
 ## `solis_modbus`
 
-A Solis hybrid inverter's battery with Remote Dispatch firmware, through the Solis Modbus integration from HACS. PowerPlan charges, discharges or holds it through a dispatch that runs out after an hour, so the inverter returns to its own mode if PowerPlan stops. Without Remote Dispatch firmware PowerPlan cannot steer it.
+A Solis hybrid inverter's battery with Remote Dispatch firmware, through the Solis Modbus integration from the Marketplace. PowerPlan charges, discharges or holds it through a dispatch that runs out after an hour, so the inverter returns to its own mode if PowerPlan stops. Without Remote Dispatch firmware PowerPlan cannot steer it.
 
 <a name="sonnenbatterie"></a>
 ## `sonnenbatterie`
 
-A sonnenBatterie, through the sonnenBatterie integration from HACS. PowerPlan switches it to manual and sets its charge or discharge power; automatic is how it runs on its own. Turn on write access for the local API in the battery's own web interface first. If you used its optimizing mode, PowerPlan puts it back when you stop steering the battery.
+A sonnenBatterie, through the sonnenBatterie integration from the Marketplace. PowerPlan switches it to manual and sets its charge or discharge power; automatic is how it runs on its own. Turn on write access for the local API in the battery's own web interface first. If you used its optimizing mode, PowerPlan puts it back when you stop steering the battery.
 
 <a name="sungrow_modbus"></a>
 ## `sungrow_modbus`
@@ -210,7 +210,7 @@ A Sungrow SH hybrid inverter's battery, through the Sungrow Modbus package by mk
 <a name="tesla_custom"></a>
 ## `tesla_custom`
 
-A Tesla Powerwall, through the Tesla Custom Integration from HACS. PowerPlan keeps the Powerwall in self-powered mode and steers it by its backup reserve: at your reserve it runs on its own, at its charge now it holds that charge, and at your charge target, with charging from the grid allowed, it charges. The Powerwall sets the power itself, and PowerPlan cannot make it discharge; it covers your home by itself. If you used Tesla's own time-based control, PowerPlan puts it back when you stop steering the battery.
+A Tesla Powerwall, through the Tesla Custom Integration from the Marketplace. PowerPlan keeps the Powerwall in self-powered mode and steers it by its backup reserve: at your reserve it runs on its own, at its charge now it holds that charge, and at your charge target, with charging from the grid allowed, it charges. The Powerwall sets the power itself, and PowerPlan cannot make it discharge; it covers your home by itself. If you used Tesla's own time-based control, PowerPlan puts it back when you stop steering the battery.
 
 <a name="tesla_fleet"></a>
 ## `tesla_fleet`
@@ -235,7 +235,7 @@ A V2C Trydan through Home Assistant's V2C integration, over your home network.
 <a name="victron"></a>
 ## `victron`
 
-A Victron system with ESS, through the Victron integration from HACS that talks Modbus to the GX device. Turn on write support in the integration's options first. PowerPlan charges by moving the ESS grid setpoint, so the system draws the charge from the grid on top of the house. It discharges by limiting the discharge power with the setpoint at 0, so the battery covers the house and never exports. To hold the charge for later it sets the discharge limit to 0. PowerPlan switches Dynamic ESS off while it steers and back on when you stop steering the battery.
+A Victron system with ESS, through the Victron integration from the Marketplace that talks Modbus to the GX device. Turn on write support in the integration's options first. PowerPlan charges by moving the ESS grid setpoint, so the system draws the charge from the grid on top of the house. It discharges by limiting the discharge power with the setpoint at 0, so the battery covers the house and never exports. To hold the charge for later it sets the discharge limit to 0. PowerPlan switches Dynamic ESS off while it steers and back on when you stop steering the battery.
 
 <a name="victron_gx"></a>
 ## `victron_gx`
@@ -245,7 +245,7 @@ A Victron system with ESS, through Home Assistant's own Victron GX integration. 
 <a name="victron_mqtt"></a>
 ## `victron_mqtt`
 
-A Victron system with ESS, through the Victron MQTT integration from HACS. It is the same as [`victron_gx`](#victron_gx): choose the **Hub4** device, pick the state of charge, the battery's power and the grid's power, and switch Dynamic ESS off yourself.
+A Victron system with ESS, through the Victron MQTT integration from the Marketplace. It is the same as [`victron_gx`](#victron_gx): choose the **Hub4** device, pick the state of charge, the battery's power and the grid's power, and switch Dynamic ESS off yourself.
 
 <a name="wallbox"></a>
 ## `wallbox`
@@ -255,12 +255,12 @@ A Wallbox charger through Home Assistant's Wallbox integration. The integration 
 <a name="zaptec"></a>
 ## `zaptec`
 
-A Zaptec charger through the Zaptec integration from HACS. Zaptec asks that the current changes at most every 15 minutes, so PowerPlan raises it slowly and lowers it at once when it must.
+A Zaptec charger through the Zaptec integration from the Marketplace. Zaptec asks that the current changes at most every 15 minutes, so PowerPlan raises it slowly and lowers it at once when it must.
 
 <a name="zendure_ha"></a>
 ## `zendure_ha`
 
-A Zendure battery, such as a Hyper 2000, through the Zendure integration from HACS. Its own panels charge it; PowerPlan sets only its output limit.
+A Zendure battery, such as a Hyper 2000, through the Zendure integration from the Marketplace. Its own panels charge it; PowerPlan sets only its output limit.
 
 ## Chargers PowerPlan cannot steer yet
 

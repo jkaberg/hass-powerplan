@@ -24,13 +24,13 @@ Most homes read the spot price from Nord Pool. If you already have a price senso
 | Price list in an attribute | any | a sensor | `generic_list` |
 | One attribute per hour | any | a sensor | `hourly_attributes` |
 | Nord Pool | `nordpool` | a sensor | `nordpool_core` |
-| Nord Pool (HACS) | `nordpool` | a sensor | `nordpool_hacs` |
+| Nord Pool (Marketplace) | `nordpool` | a sensor | `nordpool_hacs` |
 | Octopus Energy | `octopus_energy` | a sensor | `octopus_energy` |
 | PVPC | `pvpc_hourly_pricing` | a sensor | `pvpc` |
 | Strømligning | `stromligning` | a sensor | `stromligning` |
 | TGE | `tge` | a sensor | `tge` |
 | Tibber | `tibber` | an action's response | `tibber_action` |
-| Tibber Prices (HACS) | `tibber_prices` | an action's response | `tibber_prices` |
+| Tibber Prices (Marketplace) | `tibber_prices` | an action's response | `tibber_prices` |
 | Zonneplan | `zonneplan_one` | a sensor | `zonneplan_one` |
 <!-- generated:end formats -->
 
@@ -95,9 +95,9 @@ A sensor with one attribute per hour, such as `price_07h`. You say the name befo
 Home Assistant's own Nord Pool integration. PowerPlan reads the whole curve through its action; this format reads only the price now.
 
 <a name="nordpool_hacs"></a>
-### Nord Pool (HACS)
+### Nord Pool (Marketplace)
 
-The Nord Pool integration from HACS, with today's and tomorrow's prices in attributes.
+The Nord Pool integration from the Marketplace, with today's and tomorrow's prices in attributes.
 
 <a name="octopus_energy"></a>
 ### Octopus Energy
@@ -125,9 +125,9 @@ The TGE fixing for Poland, in złoty per MWh.
 Tibber's prices, fetched through Home Assistant's Tibber integration. If your account has two homes, PowerPlan asks which.
 
 <a name="tibber_prices"></a>
-### Tibber Prices (HACS)
+### Tibber Prices (Marketplace)
 
-The Tibber Prices integration from HACS, one home per setup.
+The Tibber Prices integration from the Marketplace, one home per setup.
 
 <a name="zonneplan_one"></a>
 ### Zonneplan

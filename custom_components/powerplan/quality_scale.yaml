@@ -69,7 +69,7 @@ rules:
       docs/README.md says what PowerPlan does for a home; docs/how-it-works.md explains the order it decides in.
   docs-installation-instructions:
     status: done
-    comment: docs/install.md, through HACS, with its My buttons.
+    comment: docs/install.md, from the Marketplace, with its My buttons.
   docs-removal-instructions:
     status: done
     comment: docs/install.md, its Remove section.
