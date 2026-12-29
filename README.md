@@ -63,7 +63,7 @@ PowerPlan recognizes these devices when you add an appliance, and steers each th
 | Something else on a switch | any power or current setting, any switch |
 | Heat pump | any thermostat |
 | Panel heater | any thermostat, any switch |
-| Water heater | any thermostat |
+| Water heater | any thermostat, any switch |
 <!-- generated:end readme_devices -->
 
 ## Requirements

@@ -122,7 +122,9 @@ class GenericSwitch:
 
     key: ClassVar[str] = "generic_switch"
     kinds: ClassVar[frozenset[str]] = frozenset({"switch"})
-    types: ClassVar[frozenset[str]] = frozenset({"generic_switch", "appliance_cycle", "radiator"})
+    types: ClassVar[frozenset[str]] = frozenset(
+        {"generic_switch", "appliance_cycle", "radiator", "water_heater"}
+    )
 
     #: What the flow suggests when this profile wins (D4 §5.9, §6.7).
     suggested_type: ClassVar[str] = "generic_switch"

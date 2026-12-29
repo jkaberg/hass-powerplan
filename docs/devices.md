@@ -18,7 +18,7 @@ The chargers and devices PowerPlan knows how to steer, and the ones it cannot. W
 | `fronius_modbus` | Home battery | charges, holds and discharges it |
 | `generic_climate` | Floor heating, Heat pump, Panel heater, Water heater | sets its mode, sets its temperature |
 | `generic_number` | Home battery, Car charger, Something else on a switch | sets the power or current |
-| `generic_switch` | Dishwasher, washer or dryer, Something else on a switch, Panel heater | turns it on and off |
+| `generic_switch` | Dishwasher, washer or dryer, Something else on a switch, Panel heater, Water heater | turns it on and off |
 | `goecharger_api2` | Car charger | sets the power or current |
 | `goodwe` | Home battery | charges, holds and discharges it |
 | `growatt_server` | Home battery | charges, holds and discharges it |
