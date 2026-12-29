@@ -23,7 +23,6 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, ClassVar, Protocol, runtime_checkable
-from zoneinfo import ZoneInfo
 
 from custom_components.powerplan.core.pricing import Carrier, Direction, Publication, RawSlot
 from custom_components.powerplan.core.pricing.normalise import (
@@ -351,8 +350,7 @@ def _due(source: PriceSource, day: date, tz: tzinfo) -> datetime:
     publication = source.publication()
     if publication is None:
         return datetime.combine(day, time.min, tzinfo=tz)
-    market = ZoneInfo(publication.tz)
-    return datetime.combine(day - timedelta(days=1), publication.local_time, tzinfo=market)
+    return datetime.combine(day - timedelta(days=1), publication.local_time, tzinfo=publication.tz)
 
 
 def _publication_passed(source: PriceSource, now: datetime) -> bool:
@@ -361,7 +359,7 @@ def _publication_passed(source: PriceSource, now: datetime) -> bool:
     if publication is None:
         return True
 
-    market = ZoneInfo(publication.tz)
+    market = publication.tz
     opens = datetime.combine(now.astimezone(market).date(), publication.local_time, tzinfo=market)
     return now >= opens
 

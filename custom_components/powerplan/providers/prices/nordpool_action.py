@@ -154,8 +154,10 @@ class NordpoolActionSource:
         self._site_currency = site_currency
         self._tz = tz
         self._fx_rate = fx_rate
-        self._publication_tz = publication_tz
-        self._publication_time = publication_time
+        # Once, here: it loads the market's zone, and this runs in the executor (D-0876).
+        self._publication = NORDPOOL_MARKETS.get(area, CET_DAY_AHEAD).publication(
+            tz=publication_tz, local_time=publication_time
+        )
         self.carrier = Carrier.ELECTRICITY
         self.direction = Direction.IMPORT
 
@@ -170,8 +172,7 @@ class NordpoolActionSource:
         Derived from the area, never from the site's own zone, and overridable
         under Advanced for a market that moves its auction (D1 §6, D-0100).
         """
-        clock = NORDPOOL_MARKETS.get(self._area, CET_DAY_AHEAD)
-        return clock.publication(tz=self._publication_tz, local_time=self._publication_time)
+        return self._publication
 
     def native_unit(self) -> tuple[str, EnergyUnit, Magnitude]:
         """Return the action's own unit: the requested currency per MWh, major."""

@@ -4038,3 +4038,15 @@ Found on the house, 22 Nov 2026: `price_source_dead` for `nordpool_action` raise
 | `RepairsWatch.active` lives in memory and HA persists the issue, so an issue raised before a restart was never cleared after it | the issue outlived the recovery and every restart since | the watch's first evaluation reports every row, raising or clearing it |
 
 **Rejected:** raising `SOURCE_DEAD_H` to 25 or 26 h (moves the edge, a late publication still crosses it); counting from the first failure since the last success (in memory, so a restart restarts the clock; the store already holds what was owed).
+
+### D-0876 · A publication carries its zone loaded, not its key
+
+Found in the HACS review (hacs/default#16574): `ZoneInfo(publication.tz)` ran in the event loop at every schedule, fetch and overdue check. With a market zone other than the house's, the first call reads tzdata from disk in the loop, and a typo in `publication_tz` raised there.
+
+| point | choice |
+|---|---|
+| type | `Publication.tz` is a `tzinfo`; `core/pricing/schedule.py` and `providers/prices/base.py` load nothing |
+| where | the source's constructor, through `MarketClock.publication`. `build_site` builds every source in the executor, as it does the site's own zone |
+| unknown override | the market's own zone and a logged warning; prices keep arriving |
+
+**Rejected:** `await dt_util.async_get_time_zone` in `async_setup_entry` (the zones would be resolved apart from the sources that own them and threaded through `build_site`, for the same single off-loop load); refusing the entry on a typo (a wrong Advanced field would stop the whole site).

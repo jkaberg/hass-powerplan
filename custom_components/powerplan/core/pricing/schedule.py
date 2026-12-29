@@ -13,9 +13,8 @@ function of `(publication, now, rng)` and a test can reproduce it exactly
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta, tzinfo
 from typing import TYPE_CHECKING, Final
-from zoneinfo import ZoneInfo
 
 if TYPE_CHECKING:
     from datetime import date
@@ -36,13 +35,14 @@ RETRY_JITTER_S: Final = (30, 90)
 class Publication:
     """When a source usually publishes tomorrow, and how to retry (D1 §4).
 
-    13:00 CET for Nord Pool, 16:00 for UK Agile. `tz` is an IANA key so the
-    time follows the market's own clock across DST. `retries` is the day's
+    13:00 CET for Nord Pool, 16:00 for UK Agile. `tz` is the market's own
+    zone, already loaded, so the time follows its clock across DST and nothing
+    here reads tzdata (D-0876). `retries` is the day's
     budget: six attempts in all, then silence until the next publication.
     """
 
     local_time: time
-    tz: str
+    tz: tzinfo
     jitter_s: tuple[int, int] = (120, 600)
     retries: tuple[int, ...] = (600, 1200, 2400, 3600, 7200)
 
@@ -68,8 +68,7 @@ def next_fetch_at(publication: Publication, day: date, rng: Random) -> datetime:
     The caller passes the local date whose publication window it is waiting
     for; a restart costs no fetch because the store already holds the slots.
     """
-    zone = ZoneInfo(publication.tz)
-    opens = datetime.combine(day, publication.local_time, tzinfo=zone).astimezone(UTC)
+    opens = datetime.combine(day, publication.local_time, tzinfo=publication.tz).astimezone(UTC)
     return never_on_the_hour(opens + timedelta(seconds=rng.randint(*publication.jitter_s)))
 
 

@@ -13,13 +13,16 @@ from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from random import Random
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.core import ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util import dt as dt_util
 
+from custom_components.powerplan.core.pricing.schedule import next_fetch_at
 from custom_components.powerplan.providers.prices import (
     NordpoolActionSource,
     SourceAuthError,
@@ -226,7 +229,7 @@ def test_the_publication_is_thirteen_hundred_in_market_time(hass: HomeAssistant)
     publication = source(hass).publication()
 
     assert publication.local_time == time(13, 0)
-    assert publication.tz == NORDPOOL_MARKETS[AREA].tz
+    assert publication.tz == ZoneInfo(NORDPOOL_MARKETS[AREA].tz)
 
 
 def test_a_user_can_correct_the_publication_clock(hass: HomeAssistant) -> None:
@@ -242,8 +245,43 @@ def test_a_user_can_correct_the_publication_clock(hass: HomeAssistant) -> None:
         publication_time="14:30",
     ).publication()
 
-    assert corrected.tz == "Europe/Riga"
+    assert corrected.tz == ZoneInfo("Europe/Riga")
     assert corrected.local_time == time(14, 30)
+
+
+def test_an_unknown_publication_zone_falls_back_to_the_market_s(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A typo in the Advanced override is logged and never stops the fetches (D-0876)."""
+    publication = NordpoolActionSource(
+        hass,
+        config_entry_id=ENTRY_ID,
+        area=AREA,
+        currency="NOK",
+        site_currency="NOK",
+        tz=OSLO,
+        publication_tz="Europe/Olso",
+    ).publication()
+
+    assert publication.tz == ZoneInfo(NORDPOOL_MARKETS[AREA].tz)
+    assert "Europe/Olso" in caplog.text
+
+
+async def test_the_market_zone_is_loaded_once_when_the_source_is_built(
+    hass: HomeAssistant, raw_store: InMemoryRawStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Asking for the publication in the loop reads no tzdata (D-0876)."""
+    nordpool = source(hass)
+
+    def refuse(_key: str) -> None:
+        raise AssertionError("a zone was loaded after the source was built")
+
+    monkeypatch.setattr(dt_util, "get_time_zone", refuse)
+
+    now = at("2026-09-20 13:20")
+    assert nordpool.publication() is nordpool.publication()
+    assert overdue_since(nordpool, raw_store, now, tz=OSLO) is not None
+    assert next_fetch_at(nordpool.publication(), now.date(), Random(1)) > now.replace(minute=0)
 
 
 # --------------------------------------------------------------------------- #

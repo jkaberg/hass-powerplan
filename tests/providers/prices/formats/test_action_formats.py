@@ -202,7 +202,7 @@ async def test_an_action_row_publishes_in_its_market_s_timezone(
     publication = source.publication()
 
     assert publication is not None
-    assert publication.tz == row.market_tz
+    assert publication.tz == ZoneInfo(row.market_tz)
     assert publication.local_time.hour == 13
     assert source.native_unit() == (row.site_currency, EnergyUnit.KWH, Magnitude.MAJOR)
     assert source.entity_ids() == frozenset()
