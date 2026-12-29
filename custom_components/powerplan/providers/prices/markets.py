@@ -17,6 +17,7 @@ module under `custom_components/powerplan/` contains a zone name.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import time
 from typing import TYPE_CHECKING, Final
@@ -27,6 +28,9 @@ from custom_components.powerplan.core.pricing import Publication
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from datetime import tzinfo
+
+_LOGGER = logging.getLogger(__name__)
 
 #: Day-ahead results are published shortly after noon in the market's own zone;
 #: 13:00 is the time D1 §5.1 schedules against, late enough for a delayed auction
@@ -53,10 +57,18 @@ class MarketClock:
         """Return the `Publication`, with the user's Advanced override applied.
 
         An empty override is what the flow saves when the user leaves the field
-        alone, which is what "default: derived" means in D1 §6.
+        alone, which is what "default: derived" means in D1 §6. An override that
+        is no zone falls back to the market's, with a warning.
+
+        Loads the zone, which may read tzdata from disk: called once per source,
+        when `build_site` builds it in the executor, never in the loop (D-0876).
         """
+        override = dt_util.get_time_zone(tz) if tz else None
+        if tz and override is None:
+            _LOGGER.warning("unknown publication time zone %r, using the market's %s", tz, self.tz)
+        zone: tzinfo = override or dt_util.get_time_zone(self.tz) or dt_util.UTC
         chosen = dt_util.parse_time(local_time) if isinstance(local_time, str) else local_time
-        return Publication(local_time=chosen or self.local_time, tz=tz or self.tz)
+        return Publication(local_time=chosen or self.local_time, tz=zone)
 
 
 CET_DAY_AHEAD: Final = MarketClock(CET)

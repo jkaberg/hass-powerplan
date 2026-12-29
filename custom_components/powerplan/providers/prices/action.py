@@ -121,10 +121,12 @@ class ActionSource:
         # (the same reason `carrier` is per instance - D-0086).
         self.key = adapter.key
         self.schema = adapter.schema
+        # Once, here: it loads the market's zone, and this runs in the executor (D-0876).
+        self._publication = adapter.publication()
 
     def publication(self) -> Publication | None:
         """Return the market's publication window, from the adapter (INV-6)."""
-        return self._adapter.publication()
+        return self._publication
 
     def native_unit(self) -> tuple[str, EnergyUnit, Magnitude]:
         """Return what the action answers in (D1 §4)."""

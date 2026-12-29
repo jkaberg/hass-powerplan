@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, time, timedelta
 from random import Random
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -53,7 +54,7 @@ def test_02_never_on_the_hour_over_10000_random_schedules() -> None:
     for _ in range(10_000):
         publication = Publication(
             local_time=time(rng.randrange(24), rng.randrange(60), rng.randrange(60)),
-            tz=rng.choice(ZONES),
+            tz=ZoneInfo(rng.choice(ZONES)),
             jitter_s=(rng.randrange(0, 200), rng.randrange(200, 900)),
         )
         day = date(2026, 1, 1) + timedelta(days=rng.randrange(800))
@@ -87,7 +88,7 @@ def test_02_never_on_the_hour_is_idempotent_on_both_edges() -> None:
 
 def test_02_next_fetch_at_is_the_publication_plus_jitter() -> None:
     """Tomorrow is asked for at the local publication time plus jitter (D1 §5.1)."""
-    publication = Publication(local_time=time(13, 15), tz="Europe/Oslo")
+    publication = Publication(local_time=time(13, 15), tz=ZoneInfo("Europe/Oslo"))
     rng = Random(SEED)
     for _ in range(200):
         fire = next_fetch_at(publication, date(2026, 12, 3), rng)
@@ -98,7 +99,7 @@ def test_02_next_fetch_at_is_the_publication_plus_jitter() -> None:
 
 def test_02_backoff_walks_the_retry_table_then_gives_up() -> None:
     """Retries follow the table, jittered, and stop after the last one (D1 §5.1)."""
-    publication = Publication(local_time=time(13), tz="Europe/Oslo")
+    publication = Publication(local_time=time(13), tz=ZoneInfo("Europe/Oslo"))
     rng = Random(SEED)
     for attempt, base in enumerate(publication.retries):
         delay = backoff(publication, attempt, rng)

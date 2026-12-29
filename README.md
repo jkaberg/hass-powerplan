@@ -3,7 +3,7 @@
 [![CI](https://github.com/jkaberg/hass-powerplan/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jkaberg/hass-powerplan/actions/workflows/ci.yml)
 [![Nightly](https://github.com/jkaberg/hass-powerplan/actions/workflows/nightly.yml/badge.svg)](https://github.com/jkaberg/hass-powerplan/actions/workflows/nightly.yml)
 [![Release](https://img.shields.io/github/v/release/jkaberg/hass-powerplan?include_prereleases&sort=semver)](https://github.com/jkaberg/hass-powerplan/releases)
-[![HACS: custom](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![HACS: default](https://img.shields.io/badge/HACS-default-41BDF5.svg)](https://hacs.xyz)
 [![Home Assistant 2026.3 or newer](https://img.shields.io/badge/Home%20Assistant-2026.3%2B-18BCF2.svg)](https://www.home-assistant.io/)
 [![Discussions](https://img.shields.io/github/discussions/jkaberg/hass-powerplan)](https://github.com/jkaberg/hass-powerplan/discussions)
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/jkaberg)
@@ -79,10 +79,9 @@ PowerPlan recognizes these devices when you add an appliance, and steers each th
 
 [![Open your Home Assistant instance and open PowerPlan in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=jkaberg&repository=hass-powerplan&category=integration)
 
-1. Select the button above. Or open **HACS**, open the menu at the top right, and select **Custom repositories**.
-2. If HACS asks, add `https://github.com/jkaberg/hass-powerplan` as type **Integration**.
-3. Select **PowerPlan**, then **Download**.
-4. Restart Home Assistant.
+1. Select the button above. Or open **HACS** and search for **PowerPlan**.
+2. Select **PowerPlan**, then **Download**.
+3. Restart Home Assistant.
 
 ### Manual
 

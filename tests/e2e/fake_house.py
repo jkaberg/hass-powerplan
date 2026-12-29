@@ -26,7 +26,6 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
-from zoneinfo import ZoneInfo
 
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.helpers import device_registry as dr
@@ -590,7 +589,7 @@ class FakeNordPool:
 
     def published(self, day: date, now: datetime) -> bool:
         """Whether the market has published `day` by `now` (13:00 CET for tomorrow)."""
-        market = now.astimezone(ZoneInfo(self.publication.tz))
+        market = now.astimezone(self.publication.tz)
         if day <= market.date():
             return True
         if day == market.date() + timedelta(days=1):

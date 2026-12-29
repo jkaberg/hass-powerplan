@@ -15,7 +15,7 @@
 // Everything that depends on width is expressed in axis units (bar width 72 % of the slot,
 // caps via api.size), so a resize never needs a re-render and bars can't turn into needles.
 
-import { cheapLimit, type PlanSlot } from "./r3-util";
+import { cheapLimit, esc, type PlanSlot } from "./r3-util";
 
 export interface Bucket {
   start: number; end: number;
@@ -230,7 +230,7 @@ function tooltip(b: Bucket[], loads: LoadRef[], items: any[], o: ForecastOpts): 
   const moved = sum(k.moved);
   const row = (c: string, name: string, v: number) =>
     `<div style="display:flex;gap:8px;align-items:center"><span style="width:10px;height:10px;border-radius:2px;background:${c}"></span><span style="flex:1">${name}</span><span>${nf.format(v)}</span></div>`;
-  const per = loads.filter((l) => (k.moved[l.id] ?? 0) > 0.005).map((l) => `${l.name.replace(/^Gulvvarme /, "")} ${nf.format(k.moved[l.id])}`).join(" · ");
+  const per = loads.filter((l) => (k.moved[l.id] ?? 0) > 0.005).map((l) => `${esc(l.name.replace(/^Gulvvarme /, ""))} ${nf.format(k.moved[l.id])}`).join(" · ");
   const head = `${o.tf.format(k.start)}–${o.tf.format(k.end)}${k.price != null ? ` · ${nf.format(k.price)} ${o.currency}/kWh${k.estimated ? " · " + L.estimated_short : ""}` : ""}`;
   return `<div style="min-width:240px;line-height:24px"><div style="font-weight:500">${head}</div>
     ${k.baseline != null ? row(o.css.base, L.other_usage, k.baseline) : ""}

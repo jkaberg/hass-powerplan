@@ -197,11 +197,13 @@ class PriceForecaster(Protocol):
     def extend(self, curve: PriceCurve, until: datetime, ctx: PriceContext, history: Sequence[Slot]) -> PriceCurve
 
 @dataclass(frozen=True)
-class Publication:  local_time: time; tz: str; jitter_s: tuple[int, int] = (120, 600); retries: tuple[int, ...] = (600, 1200, 2400, 3600, 7200)
+class Publication:  local_time: time; tz: tzinfo; jitter_s: tuple[int, int] = (120, 600); retries: tuple[int, ...] = (600, 1200, 2400, 3600, 7200)
 # `tz` is the MARKET's zone, never the site's. It's derived from the source's market (the area,
 # for Nord Pool) in `providers/prices/markets.py`, the one module that writes an IANA zone name.
 # The site's zone comes from `hass.config.time_zone`. Every source with a Publication renders
 # `publication_tz` and `publication_time` under Advanced, defaulting to the derived pair (§6, D-0100).
+# The zone is loaded once, when the source is built in the executor; an unknown override falls
+# back to the market's with a warning (D-0876).
 
 class PriceSource(Protocol):
     key: ClassVar[str]; schema: ClassVar[Schema]; carrier: Carrier; direction: Direction   # carrier/direction per instance (D-0086)
