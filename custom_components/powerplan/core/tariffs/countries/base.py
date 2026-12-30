@@ -159,6 +159,9 @@ class CountryModule:
     #: The official directory a postcode is sent to (O17), `None` where there is none yet.
     postcode: str | None = None
     schemes: tuple[Scheme, ...] = ()
+    #: The state's own fixed energy price, dated, excl. VAT (Norgespris): a household's
+    #: `fixed_price` typed as one of these follows them (D-0878).
+    fixed_price: tuple[Rate, ...] = ()
     #: A reduced rate on a period's first kWh (G17), `None` where the country has none.
     vat_band: VatBand | None = None
 
@@ -200,6 +203,7 @@ class CountryModule:
         """Every rate the module ships - what `preset_age.py` ages (D13 §12.2)."""
         rates = [*self.vat, *(rate for levy in self.levies for rate in levy.rates)]
         rates += [rate for scheme in self.schemes for rate in scheme.threshold]
+        rates += self.fixed_price
         for zone in self.zones:
             rates += [*(zone.vat or ()), *(rate for levy in zone.levies for rate in levy.rates)]
         return tuple(rates)

@@ -7,7 +7,7 @@ Your grid company's tariff sets the capacity steps PowerPlan keeps you under and
 
 ## How PowerPlan gets your tariff
 
-During setup, **Which grid company do you have?** lists the grid companies of your country's sources. Pick yours, and PowerPlan fetches its tariff and asks you to check what the source leaves out. It fetches again once a month, and **Refresh the grid tariff** fetches it now.
+During setup, **Which grid company do you have?** lists the grid companies of your country's sources. Pick yours, and PowerPlan fetches its tariff and asks you to check what the source leaves out. It fetches again once a month, on 2 January at the latest and weekly through January, and **Refresh the grid tariff** fetches it now.
 
 Where no source covers your grid company, setup offers your country's template instead. You type the figures from your latest grid bill. Where there is no template either, you type the tariff in by hand.
 
@@ -31,7 +31,7 @@ PowerPlan keeps only the tariff it reads. Everything else it downloads is droppe
 | Spain | Red Eléctrica (ESIOS) | 21 %; 10 % from 2026-08-01, to 10 kW; 21 % from 2026-10-01 | your region, where its taxes differ |
 | Finland | – | 25.5 % | your postcode; your grid tariff, typed in |
 | France | – | 20 % | your region, where its taxes differ; the grid tariff from your bill |
-| United Kingdom | – | 5 %; 0 % from 2026-10-01; 5 % from 2027-04-01 | your region, where its taxes differ; the grid tariff from your bill |
+| United Kingdom | – | 5 %; 0 % from 2026-10-01; 5 % from 2027-07-01 | your region, where its taxes differ; the grid tariff from your bill |
 | Greece | – | 6 % | your region, where its taxes differ; your grid tariff, typed in |
 | Croatia | – | 13 % | your grid tariff, typed in |
 | Hungary | – | 27 % | your grid tariff, typed in |

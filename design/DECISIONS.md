@@ -4064,3 +4064,22 @@ The dashboard (issue 6) listed five Swedish companies on 28 and 30 December 2026
 
 Cooperative Power's own server has answered 403 since 22 December, from GitHub and from Norway; it answered 404 before. That is acknowledged in `tools/tariff_canary_known.json`, not fixed. Affects D13 §5.7, §5.11, §9.1, §19 14, 24, 25.
 **Rejected:** acknowledging the five rows - the next year's would be new figures again. Raising `tariff_stale` while Ei has not published - the household can do nothing about it, and it would show every January.
+
+### D-0878 · New year's prices apply in January, not a month later
+
+Every country module, source adapter and template read for 1 January 2027.
+
+| fault | now |
+|---|---|
+| a copy fetched in December was asked for again up to a month later: 2026's grid prices well into January | no renewal is later than 2 January, and through January it is weekly; a later day already stored is brought forward |
+| NO had no forbruksavgift or strømstøtte threshold for 2027 | 7.32 øre ([Storting](https://lovdata.no/dokument/STV/forskrift/2026-12-14-2941)), 79 øre ([forskrift](https://lovdata.no/dokument/SF/forskrift/2026-12-15-2909)); innsatssonen still pays none (særavgiftsloven § 17-4) |
+| Norgespris stayed at the 40 øre typed at setup | `CountryModule.fixed_price` holds the state's figures, 40 øre and from 2027 45 ([forskrift](https://lovdata.no/dokument/LTI/forskrift/2026-12-15-2868)); a stored price equal to one of them follows them, any other stays |
+| PL had no 2027 fees | OZE 6.40, cogeneration 3.41 PLN/MWh ([URE](https://www.ure.gov.pl/pl/urzad/informacje-ogolne/aktualnosci/13572,Prezes-Urzedu-Regulacji-Energetyki-zatwierdzila-taryfy-na-sprzedaz-przesyl-i-dys.html)) |
+| RO's cogeneration contribution was September's | 0.0157 from November, 0.0122 from January, as reported; ANRE's comparator states 0.0122 |
+| GB went back to 5 % on 1 April | 0 % to 30 June 2027, extended at Budget 2026 ([Notice 701/19](https://www.gov.uk/guidance/vat-on-fuel-and-power-notice-70119)) |
+| `esios` read a holiday's file as a working day's, every hour at P3, and stored a flat tariff | national holidays are skipped, a one-price file is refused, and the version is dated by the file's year |
+
+Unchanged for 2027: VAT in every EU module (TEDB asked for 2027-01-01; France's budget dropped the voted 5.5 %), CH's 8.1 % and netzzuschlag, RO's excise, DK's elafgift, SE as D-0877. The rates decided a year at a time carry `until`, so `tools/preset_age.py` lists them from the summer before.
+
+Norgespris ends with its price period and is ordered again, by 20 January for the year from the 1st. PowerPlan cannot see whether it was; the user page says so. Affects D1 §5.4, D13 §9, §10, §19 26-29.
+**Rejected:** migrating the stored 0.40 to 0.45 - the last days of 2026 and January's look back at December would be priced wrong. Dropping to spot on 1 January until the household confirms - wrong for everyone who orders again.

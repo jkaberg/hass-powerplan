@@ -16,6 +16,12 @@ from .registry import register
 
 COMPARATOR = "https://posf.ro/comparator"
 READ = date(2026, 9, 24)
+#: ANRE's orders 65/2026 (from November) and 72/2026 (from January), as reported.
+ORDER_72 = (
+    "https://alba24.ro/facturile-la-energie-electrica-in-2027-anre-reduce-una-dintre-"
+    "contributiile-platite-de-consumatori-de-la-1-ianuarie-1173645.html"
+)
+READ_2027 = date(2026, 12, 30)
 
 MODULE = register(
     CountryModule(
@@ -26,7 +32,14 @@ MODULE = register(
         vat=tedb("21"),
         tedb="RO",
         levies=(
-            Levy("cogenerare", (Rate(None, Decimal("0.01450"), COMPARATOR, READ),)),
+            Levy(
+                "cogenerare",
+                (
+                    Rate(None, Decimal("0.01450"), COMPARATOR, READ),
+                    Rate(date(2026, 11, 1), Decimal("0.0157"), ORDER_72, READ_2027),
+                    Rate(date(2027, 1, 1), Decimal("0.0122"), ORDER_72, READ_2027),
+                ),
+            ),
             Levy("certificate_verzi", (Rate(None, Decimal("0.07402"), COMPARATOR, READ),)),
             Levy("acciza", (Rate(None, Decimal("0.00768"), COMPARATOR, READ),)),
         ),

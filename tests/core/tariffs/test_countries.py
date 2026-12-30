@@ -67,18 +67,18 @@ def test_11_every_rate_is_sourced(code: str) -> None:
     assert module is not None
     for rate in module.dated():
         assert rate.source.startswith("https://")
-        assert rate.valid_from is None or rate.valid_from <= date(2027, 4, 1)
+        assert rate.valid_from is None or rate.valid_from <= date(2027, 7, 1)
 
 
 @pytest.mark.inv("INV-71")
-def test_11_great_britain_is_zero_rated_for_six_months_and_northern_ireland_is_not() -> None:
-    """GB: 5 % to 2026-09-30, 0 % to 2027-03-31, 5 % again; Northern Ireland 5 % throughout."""
+def test_11_great_britain_is_zero_rated_for_nine_months_and_northern_ireland_is_not() -> None:
+    """GB: 5 % to 2026-09-30, 0 % to 2027-06-30, 5 % again; Northern Ireland 5 % throughout."""
     gb = countries.get("GB")
     assert gb is not None
     assert gb.vat_at(date(2026, 9, 30)) == Decimal("0.05")
     assert gb.vat_at(date(2026, 10, 1)) == 0
-    assert gb.vat_at(date(2027, 3, 31)) == 0
-    assert gb.vat_at(date(2027, 4, 1)) == Decimal("0.05")
+    assert gb.vat_at(date(2027, 6, 30)) == 0
+    assert gb.vat_at(date(2027, 7, 1)) == Decimal("0.05")
     assert gb.vat_at(date(2026, 10, 1), "northern_ireland") == Decimal("0.05")
 
 
@@ -180,3 +180,35 @@ def test_rule_templates_named_by_a_module_exist() -> None:
         assert module is not None
         if module.rule_template is not None:
             assert loader.load_raw(module.rule_template)["country"] in (code, "UK")
+
+
+def test_27_the_rates_decided_for_2027_apply_from_new_year() -> None:
+    """D-0878: each yearly national rate on 31 December and on 1 January."""
+    before, after = date(2026, 12, 31), date(2027, 1, 1)
+    expected = {
+        ("NO", "forbruksavgift"): ("0.0713", "0.0732"),
+        ("SE", "energiskatt"): ("0.360", "0.362"),
+        ("PL", "oze"): ("0.0073", "0.0064"),
+        ("PL", "kog"): ("0.0030", "0.00341"),
+        ("RO", "cogenerare"): ("0.0157", "0.0122"),
+        ("DK", "elafgift"): ("0.008", "0.008"),
+        ("CH", "netzzuschlag"): ("0.023", "0.023"),
+    }
+    for (code, levy), (old, new) in expected.items():
+        module = countries.get(code)
+        assert module is not None
+        assert module.levies_at(before)[levy] == Decimal(old), code
+        assert module.levies_at(after)[levy] == Decimal(new), code
+    norway = countries.get("NO")
+    assert norway is not None
+    assert norway.levies_at(after, "tiltakssone")["forbruksavgift"] == 0
+    scheme = norway.scheme("stromstotte")
+    assert scheme is not None
+    for rates, old, new in (
+        (scheme.threshold, "0.77", "0.79"),
+        (norway.fixed_price, "0.40", "0.45"),
+    ):
+        assert [countries.pick(rates, day).value for day in (before, after)] == [  # type: ignore[union-attr]
+            Decimal(old),
+            Decimal(new),
+        ]

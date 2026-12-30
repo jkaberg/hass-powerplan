@@ -1,7 +1,7 @@
-"""The United Kingdom (D13 §9.1): 5 % on domestic power; Great Britain 0 % for six months.
+"""The United Kingdom (D13 §9.1): 5 % on domestic power; Great Britain 0 % for nine months.
 
-Great Britain zero-rates domestic electricity from 2026-10-01 to 2027-03-31
-(Revenue and Customs Brief 10 (2026)); Northern Ireland stays at 5 % - the BT
+Great Britain zero-rates domestic electricity from 2026-10-01 (Revenue and Customs
+Brief 10 (2026)) to 2027-06-30, extended by three months (Notice 701/19); Northern Ireland stays at 5 % - the BT
 postcode settles it. HA's code is `GB`; the rule template is `uk/nopeak`.
 """
 
@@ -27,7 +27,7 @@ MODULE = register(
         vat=(
             Rate(None, Decimal("0.05"), NOTICE),
             Rate(date(2026, 10, 1), Decimal(0), BRIEF),
-            Rate(date(2027, 4, 1), Decimal("0.05"), BRIEF),
+            Rate(date(2027, 7, 1), Decimal("0.05"), NOTICE, date(2026, 12, 30)),
         ),
         zones=(
             Zone(

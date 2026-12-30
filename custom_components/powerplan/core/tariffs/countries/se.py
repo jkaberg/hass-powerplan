@@ -30,7 +30,7 @@ MODULE = register(
                 "energiskatt",
                 (
                     Rate(date(2026, 1, 1), Decimal("0.360"), ENERGISKATT),
-                    Rate(date(2027, 1, 1), Decimal("0.362"), ENERGISKATT),
+                    Rate(date(2027, 1, 1), Decimal("0.362"), ENERGISKATT, until=date(2027, 12, 31)),
                 ),
             ),
         ),
@@ -44,7 +44,12 @@ MODULE = register(
                         "energiskatt",
                         (
                             Rate(date(2026, 1, 1), Decimal("0.264"), ENERGISKATT),
-                            Rate(date(2027, 1, 1), Decimal("0.266"), ENERGISKATT),
+                            Rate(
+                                date(2027, 1, 1),
+                                Decimal("0.266"),
+                                ENERGISKATT,
+                                until=date(2027, 12, 31),
+                            ),
                         ),
                     ),
                 ),
