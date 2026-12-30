@@ -164,11 +164,13 @@ def test_denmarks_elafgift_falls_to_the_eu_minimum_for_2026_and_2027() -> None:
 
 
 def test_swedens_energiskatt_is_lower_in_the_north() -> None:
-    """Energiskatt 2026: 36.0 öre, 26.4 in the northern zone."""
+    """Energiskatt 2026: 36.0 öre, 26.4 in the northern zone; 2027: 36.2 and 26.6."""
     sweden = countries.get("SE")
     assert sweden is not None
     assert sweden.levies_at(date(2026, 3, 1)) == {"energiskatt": Decimal("0.360")}
     assert sweden.levies_at(date(2026, 3, 1), "norr") == {"energiskatt": Decimal("0.264")}
+    assert sweden.levies_at(date(2027, 1, 1)) == {"energiskatt": Decimal("0.362")}
+    assert sweden.levies_at(date(2027, 1, 1), "norr") == {"energiskatt": Decimal("0.266")}
 
 
 def test_rule_templates_named_by_a_module_exist() -> None:
