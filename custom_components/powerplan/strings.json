@@ -187,7 +187,7 @@
       },
       "modifier_fixed_price": {
         "title": "What is your fixed price?",
-        "description": "A state scheme such as Norgespris replaces the spot price up to a monthly cap. The price is in your agreement. [How this works]({docs})",
+        "description": "A state scheme such as Norgespris replaces the spot price up to a monthly cap. The price is in your agreement; Norgespris's own follows the state's changes. [How this works]({docs})",
         "data": {
           "price": "Price per kWh",
           "cap_kwh_per_month": "Cap per month"

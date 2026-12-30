@@ -33,6 +33,7 @@ from ..tariffs.household import (
 )
 from .model import Schema, Slot
 from .modifiers.base import GRID_ENERGY, SPOT, PriceModifier, with_component
+from .modifiers.fixed_price import FixedPrice
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -245,6 +246,22 @@ class GridShare:
         return sum(self.components_at(when, ctx).values(), Decimal(0))
 
 
+def _state_dated(modifier: PriceModifier, module: countries.CountryModule | None) -> PriceModifier:
+    """Return a fixed price that is the state's own with every period's figure (D-0878).
+
+    Norgespris is stored as the household typed it, and the state sets a new one
+    each year. A price that is none of the state's is a contract of its own and stays.
+    """
+    if module is None or not isinstance(modifier, FixedPrice):
+        return modifier
+    dated = tuple(
+        (rate.valid_from, rate.value) for rate in module.fixed_price if rate.valid_from is not None
+    )
+    if modifier.price not in {value for _, value in dated}:
+        return modifier
+    return replace(modifier, dated=dated)
+
+
 def chain(
     price: HouseholdPrice,
     modifiers: Sequence[PriceModifier],
@@ -256,7 +273,10 @@ def chain(
     with a price-replacing one first (`registry.chain_from`); after migration none
     of them is `vat` or `levy`, which are the state stage's (D13 §10, O4).
     """
-    supplier = [m for m in modifiers if PARTY.get(m.component) is Party.SUPPLIER]
+    module = countries.get(price.state.zone.country)
+    supplier = [
+        _state_dated(m, module) for m in modifiers if PARTY.get(m.component) is Party.SUPPLIER
+    ]
     grid_typed = [m for m in modifiers if PARTY.get(m.component) is Party.GRID]
     schemes = [m for m in modifiers if PARTY.get(m.component) is Party.STATE]
 
@@ -267,7 +287,6 @@ def chain(
             grid.append(GridEnergy(price, spot_incl_vat="vat" in source_basis))
     levies: list[PriceModifier] = [] if "levies" in source_basis else [StateLevies(price)]
 
-    module = countries.get(price.state.zone.country)
     for key in price.state.schemes:
         scheme = None if module is None else module.scheme(key)
         # A scheme the supplier's kind excludes (strømstøtte beside Norgespris) is never paid.

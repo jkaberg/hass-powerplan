@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, ClassVar
 
@@ -26,7 +27,8 @@ class FixedPrice:
 
     The price is entered **ex VAT** and `vat` follows in the configured order:
     Norgespris is 0.40 → 0.50 NOK/kWh incl. VAT. With no cap it is an ordinary
-    fixed contract.
+    fixed contract. `dated` is the state's own price by the day it starts, set by
+    the chain where the household's is one of them (D-0878); it then wins.
     """
 
     key: ClassVar[str] = "fixed_price"
@@ -38,6 +40,15 @@ class FixedPrice:
 
     price: Decimal
     cap_kwh_per_month: float | None = None
+    dated: tuple[tuple[date, Decimal], ...] = ()
+
+    def price_on(self, day: date) -> Decimal:
+        """Return the price on the local `day`: the state's own where it has one."""
+        found = self.price if not self.dated else self.dated[0][1]
+        for since, price in self.dated:
+            if since <= day:
+                found = price
+        return found
 
     def apply(self, slot: Slot, ctx: PriceContext) -> Slot:
         """Return `slot` priced at the fixed price, or untouched above the cap."""
@@ -46,4 +57,4 @@ class FixedPrice:
             and ctx.mtd_kwh_at(slot.start) >= self.cap_kwh_per_month
         ):
             return slot
-        return with_component(slot, SPOT, self.price)
+        return with_component(slot, SPOT, self.price_on(slot.start.astimezone(ctx.tz).date()))

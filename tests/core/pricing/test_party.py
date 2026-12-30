@@ -376,3 +376,18 @@ def test_23_per_load_tariffs_and_switched_windows_survive_the_copy() -> None:
     assert again.grid.per_load == price.grid.per_load
     assert again.grid.switched == (hdo,)
     assert from_json(to_json(tensio())).grid.per_load == ()
+
+
+@pytest.mark.parametrize(
+    ("typed", "old", "new"),
+    [("0.40", "0.40", "0.45"), ("0.45", "0.40", "0.45"), ("0.52", "0.52", "0.52")],
+)
+def test_28_the_states_fixed_price_follows_its_year(typed: str, old: str, new: str) -> None:
+    """D-0878: Norgespris typed as the state's own figure moves on 1 January; another price stays."""
+    chain, _ = party.chain(tensio(), (FixedPrice(price=Decimal(typed)),), frozenset({"spot"}))
+    for day, expected in ((date(2026, 12, 31), old), (date(2027, 1, 1), new)):
+        start = datetime(day.year, day.month, day.day, 0, tzinfo=OSLO)
+        slot = Slot(
+            start, start + timedelta(hours=1), Decimal(2), {SPOT: Decimal(2)}, Confidence.KNOWN
+        )
+        assert chain[0].apply(slot, context(start)).components[SPOT] == Decimal(expected)

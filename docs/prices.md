@@ -178,6 +178,10 @@ What you are paid for power you sell back: fixed, the spot price minus an amount
 
 A state scheme such as Norgespris replaces the spot price with a fixed price, up to a monthly cap. It cannot be combined with strømstøtte.
 
+Enter Norgespris's own price and PowerPlan follows it when the state changes it: 40 øre per kWh without VAT in 2026, 45 øre in 2027. Any other price stays as you entered it.
+
+Norgespris ends on 31 December and does not renew itself. Order it again by 20 January to have it from 1 January. If you do not, change your contract in PowerPlan to the spot price.
+
 <a name="levy"></a>
 ### Taxes and levies
 

@@ -188,7 +188,8 @@ def _fixed_price(runtime: Runtime) -> float | None:
     fixed = next((m for m in runtime.build.price_modifiers if isinstance(m, FixedPrice)), None)
     if fixed is None:
         return None
-    return float(round(fixed.price * (1 + energy_vat(runtime)), 5))
+    price = fixed.price_on(dt_util.now().date())
+    return float(round(price * (1 + energy_vat(runtime)), 5))
 
 
 def _energy_part(components: Mapping[str, Decimal], energy_vat: Decimal) -> str | None:

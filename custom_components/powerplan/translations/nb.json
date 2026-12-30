@@ -187,7 +187,7 @@
       },
       "modifier_fixed_price": {
         "title": "Hva er fastprisen din?",
-        "description": "En statlig ordning som Norgespris erstatter spotprisen opp til et antall kWh per måned. Prisen står i avtalen din. [Slik fungerer det]({docs})",
+        "description": "En statlig ordning som Norgespris erstatter spotprisen opp til et antall kWh per måned. Prisen står i avtalen din; Norgespris følger statens endringer. [Slik fungerer det]({docs})",
         "data": {
           "price": "Pris per kWh",
           "cap_kwh_per_month": "Maks kWh per måned"
