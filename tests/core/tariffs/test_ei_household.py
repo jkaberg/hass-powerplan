@@ -22,9 +22,11 @@ VATTENFALL = "REL03030"
 BORLANGE = "REL00018"
 
 
-def _parse(company: str, product: str, **answers: object):  # type: ignore[no-untyped-def]
+def _parse(  # type: ignore[no-untyped-def]
+    company: str, product: str, *, fetched: date = CAPTURED, **answers: object
+):
     return ei_household.parse(
-        ROWS, company, product, fetched=CAPTURED, url="https://x.invalid", answers=answers
+        ROWS, company, product, fetched=fetched, url="https://x.invalid", answers=answers
     )
 
 
@@ -92,3 +94,19 @@ def test_a_file_that_is_not_eis_is_refused() -> None:
     """Anything but the regulator's layout fails the quality check (§5.6)."""
     with pytest.raises(QualityError):
         ei_household.read(b"not a workbook")
+
+
+def test_24_last_years_figures_stand_until_ei_publishes_the_new_ones() -> None:
+    """D13 §19 24: on 1 January the file ends the year before - its companies are still listed."""
+    january = date(2027, 1, 1)
+    assert ei_household.operators(ROWS, 2027) == ei_household.operators(ROWS, 2026)
+    grid = _parse(BORLANGE, "villa16", fetched=january).grid
+    assert grid.energy == _parse(BORLANGE, "villa16").grid.energy
+    assert grid.valid_to == date(2026, 12, 31)
+
+
+def test_24_a_file_two_years_old_lists_nobody() -> None:
+    """One missed edition is a wait, two are a dead source."""
+    assert ei_household.operators(ROWS, 2028) == []
+    with pytest.raises(QualityError):
+        _parse(BORLANGE, "villa16", fetched=date(2028, 1, 1))

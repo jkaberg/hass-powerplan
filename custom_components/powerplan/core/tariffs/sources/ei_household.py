@@ -47,7 +47,7 @@ PRODUCTS: Final = (
     ("NT50", "villa25", "Villa 25 A"),
 )
 _OREN_PER_KRONA: Final = 100
-#: The file's first year a copy keeps: the one before the fetch's.
+#: The years a copy keeps: the edition's and the one before.
 _YEARS_KEPT: Final = 2
 
 
@@ -102,8 +102,15 @@ def _current(rows: Sequence[Row], year: int) -> list[Row]:
     ]
 
 
+def _edition(rows: Sequence[Row], year: int) -> int:
+    """Return the year of the figures in force: `year`'s, or last year's until Ei publishes (D-0877)."""
+    published = {of for row in rows for _, of in row.figures}
+    return year - 1 if year not in published and year - 1 in published else year
+
+
 def operators(rows: Sequence[Row], year: int, zones: tuple[str, ...] = ()) -> list[Operator]:
     """Return each company with figures for `year`; its products are area × customer group."""
+    year = _edition(rows, year)
     by_company: dict[str, list[Row]] = {}
     for row in _current(rows, year):
         by_company.setdefault(row.company_id, []).append(row)
@@ -142,16 +149,17 @@ def parse(
     answers: Mapping[str, Any],
 ) -> Fetched:
     """Return one company's customer group as the copy, one version per year from last year."""
+    current = _edition(rows, fetched.year)
     area, _, key = product.rpartition("|")
     prefix = next((p for p, k, _ in PRODUCTS if k == key), None)
     row = next(
         (
             r
-            for r in _current(rows, fetched.year)
+            for r in _current(rows, current)
             if r.company_id == company_id
             and (not area or r.area == area)
             and prefix is not None
-            and (f"{prefix}20", fetched.year) in r.figures
+            and (f"{prefix}20", current) in r.figures
         ),
         None,
     )
@@ -172,10 +180,10 @@ def parse(
     years = sorted(
         year
         for (code, year) in row.figures
-        if code == f"{prefix}20" and year >= fetched.year - _YEARS_KEPT + 1
+        if code == f"{prefix}20" and year >= current - _YEARS_KEPT + 1
     )
     if not years:
-        msg = f"{KEY}: {company_id} has no figures for {fetched.year}"
+        msg = f"{KEY}: {company_id} has no figures for {current}"
         raise QualityError(msg)
     capacity: list[TariffVersion] = []
     energy: list[EnergyVersion] = []

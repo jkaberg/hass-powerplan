@@ -72,7 +72,7 @@ Sweden. The grid companies that publish their tariffs through the industry's Elt
 <a name="ei_household"></a>
 ### Energimarknadsinspektionen
 
-Sweden. Every other grid company, from the regulator's yearly household figures. Check the result against your bill, since the regulator publishes one typical tariff per company.
+Sweden. Every other grid company, from the regulator's yearly household figures. Check the result against your bill, since the regulator publishes one typical tariff per company. From 1 January, PowerPlan uses last year's figures until the regulator publishes the new ones.
 
 <a name="elpris_dk"></a>
 ### elpris.dk (Forsyningstilsynet)
