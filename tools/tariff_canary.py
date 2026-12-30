@@ -207,7 +207,13 @@ def paid(grid: GridTariff, country: str, when: datetime, zone: ZoneInfo) -> Deci
 def disagreements(
     a: GridTariff, b: GridTariff, country: str, day: date, zone: ZoneInfo
 ) -> list[str]:
-    """Return where two tiers' copies of one company differ, as the household pays it (§5.7)."""
+    """Return where two tiers' copies of one company differ, as the household pays it (§5.7).
+
+    Only on days both copies cover: past its `valid_to` a copy says nothing (D-0877).
+    """
+    ends = min((g.valid_to for g in (a, b) if g.valid_to is not None), default=date.max)
+    if day > ends:
+        return []
     found: list[str] = []
     fees = [
         spec(
@@ -221,6 +227,8 @@ def disagreements(
         found.append(f"capacity on {day} differs")
     monday = day - timedelta(days=day.weekday())
     for moment in (monday, monday + timedelta(days=6)):
+        if moment > ends:
+            continue
         for hour in range(24):
             when = datetime.combine(moment, time(hour), tzinfo=zone).astimezone(UTC)
             left, right = paid(a, country, when, zone), paid(b, country, when, zone)

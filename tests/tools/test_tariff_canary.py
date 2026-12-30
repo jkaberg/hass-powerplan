@@ -90,6 +90,24 @@ def test_a_changed_night_rate_is_a_finding() -> None:
     assert any(line.startswith("energy") for line in found)
 
 
+def test_25_a_copy_is_not_compared_after_it_ends() -> None:
+    """D13 §19 25: Ei's 2026 figures say nothing about Sunday 3 January 2027 (issue 6)."""
+    grid = _tensio()
+    new_year = replace(
+        grid.energy[-1],
+        valid_from=date(2027, 1, 1),
+        periods=tuple(replace(p, price=p.price + 1) for p in grid.energy[-1].periods),
+        fallback=grid.energy[-1].fallback + 1,
+    )
+    ahead = replace(grid, energy=(*grid.energy, new_year), valid_to=date(2027, 12, 31))
+    ended = replace(grid, valid_to=date(2026, 12, 31))
+    week = date(2026, 12, 30)
+    assert tariff_canary.disagreements(ahead, ended, "NO", week, OSLO) == []
+    assert tariff_canary.disagreements(ahead, ended, "NO", date(2027, 1, 2), OSLO) == []
+    # with both copies in force on the Sunday the same change is still a finding
+    assert tariff_canary.disagreements(ahead, replace(grid, valid_to=None), "NO", week, OSLO)
+
+
 def test_the_report_names_each_finding() -> None:
     """A row per finding; nothing found says so."""
     rows = [tariff_canary.Finding("fri_nettleie / tensio_page", "Tensio TS", "energy at …")]

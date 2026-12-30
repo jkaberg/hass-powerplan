@@ -19,5 +19,12 @@
     "what": "house 16 A: energy at …: 0.65000 against 0.659125",
     "reason": "The same product and figures as Kraftringen's in both sources. Eltariff is the copy used (D-0705).",
     "since": "2026-09-27"
+  },
+  {
+    "source": "cdr_energy",
+    "operator": "Cooperative Power",
+    "what": "https://public.cdr.cooperativepower.org.au/cds-au/v1/energy/plans?type=MARKET&fuelType=ELECTRICITY&effective=CURRENT&page-size=1000: HTTP 403",
+    "reason": "The retailer's own server refuses the request since 2026-12-22, from GitHub and from Norway alike; it answered 404, no plans, before (D-0701). Every other brand answers, and the flow falls back for this one (D-0877).",
+    "since": "2026-12-30"
   }
 ]

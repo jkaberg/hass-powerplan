@@ -4050,3 +4050,17 @@ Found in the HACS review (hacs/default#16574): `ZoneInfo(publication.tz)` ran in
 | unknown override | the market's own zone and a logged warning; prices keep arriving |
 
 **Rejected:** `await dt_util.async_get_time_zone` in `async_setup_entry` (the zones would be resolved apart from the sources that own them and threaded through `build_site`, for the same single off-loop load); refusing the entry on a typo (a wrong Advanced field would stop the whole site).
+
+### D-0877 · A copy past its end is not compared, Ei's last figures stand until the new ones, and an ending copy renews weekly
+
+The dashboard (issue 6) listed five Swedish companies on 28 and 30 December 2026: Eltariff's 2027 prices on Sunday 3 January against Ei's 2026 figures, which end on 31 December. Reading them showed four faults of ours around the new year.
+
+| fault | now |
+|---|---|
+| the canary priced a copy after its `valid_to` | only days both copies cover are compared |
+| `ei_household` listed only companies with figures for the calendar year: on 1 January, none, until Ei publishes | last year's figures stand while the file has none for this year; a file two years old still lists nobody |
+| `renew_at` stayed at a week before the end, so a renewal in the last week or later came back an hour later, every hour | once a week from then on |
+| `se` had no energiskatt for 2027 | 36.2 öre, 26.6 in the north ([Skatteverket](https://www.skatteverket.se/foretag/skatterochavdrag/punktskatter/energiskatter/skattpael.4.15532c7b1442f256bae5e4c.html)) |
+
+Cooperative Power's own server has answered 403 since 22 December, from GitHub and from Norway; it answered 404 before. That is acknowledged in `tools/tariff_canary_known.json`, not fixed. Affects D13 §5.7, §5.11, §9.1, §19 14, 24, 25.
+**Rejected:** acknowledging the five rows - the next year's would be new figures again. Raising `tariff_stale` while Ei has not published - the household can do nothing about it, and it would show every January.
