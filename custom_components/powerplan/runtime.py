@@ -3045,12 +3045,7 @@ class Runtime:
         )
         self.overridden_at[load.load_id] = now
         self.load_params.setdefault(load.load_id, {})["comfort_c"] = value
-        self._store_comfort(load.load_id, value)
-
-    @callback
-    def _store_comfort(self, load_id: str, value: float) -> None:
-        """Write an adopted comfort target into the appliance's configuration (INV-27)."""
-        self.async_store_load_param(load_id, "comfort_c", value)
+        self.async_store_load_param(load.load_id, "comfort_c", value)
 
     @callback
     def async_store_load_param(self, load_id: str, key: str, value: float) -> None:

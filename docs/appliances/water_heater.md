@@ -57,7 +57,7 @@ Where the tank's power and temperature are already in Home Assistant's history, 
 | Legionella cycle | Who runs the weekly anti-legionella cycle. |
 | Advanced › Comfort minimum | Advanced: the tank temperature below which PowerPlan reheats at once. |
 | Advanced › Ready temperature | Advanced: the temperature the tank is heated to by the ready-by time. |
-| Advanced › Never above | The highest temperature when storing heat in cheap hours; blank uses the room's usual. |
+| Advanced › Never above | The highest temperature when storing heat in cheap hours; blank uses the tank's usual. |
 | Advanced › Standby loss | Advanced: watts the tank loses standing. |
 | Advanced › Hot water a day | Advanced: the heat the household draws from the tank in a day, in kWh. |
 | Advanced › Legionella temperature | Advanced: the temperature the cycle heats to. |
