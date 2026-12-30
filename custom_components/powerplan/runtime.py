@@ -200,7 +200,7 @@ from .core.tariffs.model import StepTable
 from .core.tariffs.rules import loader
 from .core.tariffs.sources import SourceError, merge, renew_at
 from .core.tariffs.target import RISK_FLAT, RISK_FREE_RIDE, RISK_FULL
-from .entity import fallback_identifier, load_device_info, site_device_info
+from .entity import fallback_identifier, load_device_fields, site_device_fields
 from .events import build as build_event
 from .events import event_name
 from .flow import data_points
@@ -1543,7 +1543,7 @@ class Runtime:
             .async_get_or_create(
                 config_entry_id=self.entry.entry_id,
                 config_subentry_id=self.site_subentry_id,
-                **site_device_info(self),
+                **site_device_fields(self),
             )
             .id
         )
@@ -2473,7 +2473,7 @@ class Runtime:
                 fallback = devices.async_get_or_create(
                     config_entry_id=entry_id,
                     config_subentry_id=load_id,
-                    **load_device_info(self, load),
+                    **load_device_fields(self, load),
                 )
             target = hardware or fallback
             assert target is not None

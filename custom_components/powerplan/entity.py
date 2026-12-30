@@ -51,8 +51,10 @@ __all__ = [
     "async_prepare_site_device",
     "fallback_identifier",
     "git_commit",
+    "load_device_fields",
     "load_device_info",
     "money_text",
+    "site_device_fields",
     "site_device_info",
     "unique_id",
     "window_translation_key",
@@ -237,18 +239,27 @@ async def async_ensure_site_subentry(hass: HomeAssistant, entry: ConfigEntry) ->
     return subentry_id
 
 
-def site_device_info(runtime: Runtime) -> DeviceInfo:
-    """Return the home device: PowerPlan, the path in words, its key and the version (BR-3)."""
+def site_device_fields(runtime: Runtime) -> dict[str, Any]:
+    """Return the home device: PowerPlan, the path in words, its key and the version (BR-3).
+
+    Plain fields, for `DeviceInfo` and `async_get_or_create` alike: `DeviceInfo`
+    is a dict before Home Assistant 2026.12 and cannot be unpacked from 2027.12.
+    """
     path = runtime.build.cfg.path.value
-    return DeviceInfo(
-        identifiers={(DOMAIN, runtime.entry.entry_id)},
-        name=runtime.site_name,
-        manufacturer=SITE_MANUFACTURER,
-        model=runtime.site_model or path,
-        model_id=path,
-        sw_version=runtime.sw_version,
-        entry_type=None,
-    )
+    return {
+        "identifiers": {(DOMAIN, runtime.entry.entry_id)},
+        "name": runtime.site_name,
+        "manufacturer": SITE_MANUFACTURER,
+        "model": runtime.site_model or path,
+        "model_id": path,
+        "sw_version": runtime.sw_version,
+        "entry_type": None,
+    }
+
+
+def site_device_info(runtime: Runtime) -> DeviceInfo:
+    """Return the home device as the entities carry it."""
+    return DeviceInfo(**site_device_fields(runtime))  # type: ignore[no-any-return, typeddict-item]
 
 
 class PowerplanEntity(CoordinatorEntity[DataUpdateCoordinator["Snapshot"]]):
@@ -316,7 +327,7 @@ def fallback_identifier(entry_id: str, load_id: str) -> tuple[str, str]:
     return (DOMAIN, f"{entry_id}:{load_id}")
 
 
-def load_device_info(runtime: Runtime, load: Load) -> DeviceInfo:
+def load_device_fields(runtime: Runtime, load: Load) -> dict[str, Any]:
     """Return the fallback device of a load with no hardware device (D8 §5.16, D-0416).
 
     Named after the load, the type in words as model ("Varmepumpe", not
@@ -324,16 +335,21 @@ def load_device_info(runtime: Runtime, load: Load) -> DeviceInfo:
     `via_device` (identifiers) form: the site device is registered eagerly in
     `Runtime.start()`, ahead of any platform, so its id is known here.
     """
-    info = DeviceInfo(
-        identifiers={fallback_identifier(runtime.entry.entry_id, load.load_id)},
-        name=load.config.name,
-        manufacturer=SITE_MANUFACTURER,
-        model=runtime.type_names.get(load.config.type_key, load.config.type_key),
-        model_id=load.config.type_key,
-    )
+    fields: dict[str, Any] = {
+        "identifiers": {fallback_identifier(runtime.entry.entry_id, load.load_id)},
+        "name": load.config.name,
+        "manufacturer": SITE_MANUFACTURER,
+        "model": runtime.type_names.get(load.config.type_key, load.config.type_key),
+        "model_id": load.config.type_key,
+    }
     if runtime.site_device_id is not None:
-        info["via_device_id"] = runtime.site_device_id
-    return info
+        fields["via_device_id"] = runtime.site_device_id
+    return fields
+
+
+def load_device_info(runtime: Runtime, load: Load) -> DeviceInfo:
+    """Return the fallback device as the load's entities carry it."""
+    return DeviceInfo(**load_device_fields(runtime, load))  # type: ignore[no-any-return, typeddict-item]
 
 
 class LoadEntity(PowerplanEntity):

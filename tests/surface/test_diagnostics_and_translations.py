@@ -21,7 +21,14 @@ from custom_components.powerplan.diagnostics import (
     async_get_config_entry_diagnostics,
     async_get_device_diagnostics,
 )
-from custom_components.powerplan.entity import unique_id, window_translation_key
+from custom_components.powerplan.entity import (
+    load_device_fields,
+    load_device_info,
+    site_device_fields,
+    site_device_info,
+    unique_id,
+    window_translation_key,
+)
 from custom_components.powerplan.sensor import (
     SENSORS,
     SiteCostSensor,
@@ -189,3 +196,25 @@ async def test_46_a_fallback_entity_id_is_renamed_once_and_a_chosen_one_is_kept(
     registry.async_update_entity("sensor.home_fixed_price_savings", new_entity_id="sensor.mine")
     _rename_monetary_balance(hass, entry)  # type: ignore[arg-type]
     assert registry.async_get("sensor.mine") is not None
+
+
+def test_device_info_is_never_used_as_a_mapping() -> None:
+    """Home Assistant 2026.12 made `DeviceInfo` a dataclass; from 2027.12 it is no mapping."""
+    runtime = SimpleNamespace(
+        entry=SimpleNamespace(entry_id="entry"),
+        build=SimpleNamespace(cfg=SimpleNamespace(path=SimpleNamespace(value="full"))),
+        site_name="Site",
+        site_model=None,
+        sw_version="1",
+        site_device_id="site-device",
+        type_names={},
+    )
+    load = SimpleNamespace(
+        load_id="load", config=SimpleNamespace(name="Heater", type_key="heat_pump")
+    )
+    with patch("custom_components.powerplan.entity.DeviceInfo", SimpleNamespace):
+        site = site_device_info(runtime)  # type: ignore[arg-type]
+        device = load_device_info(runtime, load)  # type: ignore[arg-type]
+    assert vars(site) == site_device_fields(runtime)  # type: ignore[arg-type]
+    assert vars(device) == load_device_fields(runtime, load)  # type: ignore[arg-type]
+    assert vars(device)["via_device_id"] == "site-device"
