@@ -214,11 +214,15 @@ def _numbers(version: Any) -> Any:
 
 
 def renew_at(grid: GridTariff, fetched: date) -> date:
-    """Return the day the copy is fetched again: a month on, or a week before it ends (§10)."""
+    """Return the day the copy is fetched again: a month on, or a week before it ends (§10).
+
+    From then on once a week, until the source publishes what comes after (D-0877).
+    """
     month = _plus_month(fetched)
     if grid.valid_to is None:
         return month
-    return min(month, grid.valid_to - timedelta(days=RENEW_BEFORE_DAYS))
+    week = timedelta(days=RENEW_BEFORE_DAYS)
+    return min(month, max(grid.valid_to - week, fetched + week))
 
 
 def _plus_month(day: date) -> date:

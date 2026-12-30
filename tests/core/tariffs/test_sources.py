@@ -101,6 +101,9 @@ def test_05_the_copy_is_renewed_a_month_on_or_a_week_before_it_ends() -> None:
     assert renew_at(grid, date(2026, 12, 15)) == date(2027, 1, 15)
     ending = replace(grid, valid_to=date(2026, 10, 10))
     assert renew_at(ending, date(2026, 9, 24)) == date(2026, 10, 3)
+    # in its last week, or past its end, a copy is asked for once a week, not every hour
+    assert renew_at(ending, date(2026, 10, 3)) == date(2026, 10, 10)
+    assert renew_at(ending, date(2027, 1, 5)) == date(2027, 1, 12)
 
 
 def test_a_postcode_is_its_municipality_and_county() -> None:
