@@ -97,13 +97,25 @@ def test_05_the_copy_is_renewed_a_month_on_or_a_week_before_it_ends() -> None:
     """The earlier of the two (D13 §10)."""
     grid = tensio()
     assert renew_at(grid, date(2026, 9, 24)) == date(2026, 10, 24)
-    assert renew_at(grid, date(2026, 1, 31)) == date(2026, 2, 28)
-    assert renew_at(grid, date(2026, 12, 15)) == date(2027, 1, 15)
+    assert renew_at(grid, date(2026, 3, 31)) == date(2026, 4, 30)
     ending = replace(grid, valid_to=date(2026, 10, 10))
     assert renew_at(ending, date(2026, 9, 24)) == date(2026, 10, 3)
     # in its last week, or past its end, a copy is asked for once a week, not every hour
     assert renew_at(ending, date(2026, 10, 3)) == date(2026, 10, 10)
     assert renew_at(ending, date(2027, 1, 5)) == date(2027, 1, 12)
+
+
+def test_26_a_renewal_never_sleeps_past_new_year() -> None:
+    """D-0878: most tariffs change on 1 January; every copy is asked for on the 2nd, then weekly."""
+    grid = tensio()
+    assert renew_at(grid, date(2026, 12, 1)) == date(2027, 1, 1)
+    assert renew_at(grid, date(2026, 12, 15)) == date(2027, 1, 2)
+    assert renew_at(replace(grid, valid_to=date(2026, 12, 31)), date(2026, 12, 28)) == date(
+        2027, 1, 2
+    )
+    assert renew_at(grid, date(2027, 1, 2)) == date(2027, 1, 9)
+    assert renew_at(grid, date(2027, 1, 30)) == date(2027, 2, 6)
+    assert renew_at(grid, date(2027, 2, 6)) == date(2027, 3, 6)
 
 
 def test_a_postcode_is_its_municipality_and_county() -> None:

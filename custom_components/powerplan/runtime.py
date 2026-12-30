@@ -3801,10 +3801,10 @@ class Runtime:
         if retry:
             due = now + min(RENEW_RETRY_BASE * 2 ** (retry - 1), RENEW_RETRY_MAX)
         else:
-            day = price.grid.renew_at or renew_at(
-                price.grid,
-                price.grid.provenance.fetched or now.astimezone(self.build.cfg.tz).date(),
-            )
+            today = now.astimezone(self.build.cfg.tz).date()
+            day = renew_at(price.grid, price.grid.provenance.fetched or today)
+            # A copy stored by an older version may name a later day (D-0878).
+            day = min(day, price.grid.renew_at or day)
             due = datetime.combine(day, RENEW_AT_LOCAL, tzinfo=self.build.cfg.tz).astimezone(UTC)
             due = max(due, now + RENEW_NOT_BEFORE)
 

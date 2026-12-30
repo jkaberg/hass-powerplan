@@ -217,12 +217,16 @@ def renew_at(grid: GridTariff, fetched: date) -> date:
     """Return the day the copy is fetched again: a month on, or a week before it ends (§10).
 
     From then on once a week, until the source publishes what comes after (D-0877).
+    Most tariffs change on 1 January, and some sources only then or later: no
+    renewal is later than the 2nd, and through January it is weekly (D-0878).
     """
-    month = _plus_month(fetched)
-    if grid.valid_to is None:
-        return month
     week = timedelta(days=RENEW_BEFORE_DAYS)
-    return min(month, max(grid.valid_to - week, fetched + week))
+    due = [_plus_month(fetched), date(fetched.year + 1, 1, 2)]
+    if fetched.month == 1:
+        due.append(fetched + week)
+    if grid.valid_to is not None:
+        due.append(max(grid.valid_to - week, fetched + week))
+    return min(due)
 
 
 def _plus_month(day: date) -> date:

@@ -138,6 +138,35 @@ async def test_14_an_overdue_copy_still_waits_an_hour_after_start(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+@pytest.mark.inv("INV-73")
+async def test_26_a_day_stored_past_new_year_is_brought_forward(
+    hass: HomeAssistant,
+    frozen: datetime,
+    meter: FakeMeter,
+    source: type,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """D-0878: a copy an older version put off to 20 January is fetched on the 2nd."""
+    start = datetime(2026, 12, 30, 10, 0, tzinfo=UTC)
+    freezer.move_to(start)
+    data = _copy(hass, renew_at=date(2027, 1, 20))
+    price = household.from_json(data["tariff"]["price"])
+    fetched = replace(price.grid.provenance, fetched=date(2026, 12, 20))
+    price = replace(price, grid=replace(price.grid, provenance=fetched))
+    data["tariff"]["price"] = household.to_json(price)
+    entry = await _site(hass, data)
+    due = datetime(2027, 1, 2, 3, 17, tzinfo=entry.runtime_data.build.cfg.tz).astimezone(UTC)
+    for when, calls in (
+        (due - timedelta(minutes=1), []),
+        (due + timedelta(seconds=1), ["tensio-ts"]),
+    ):
+        freezer.move_to(when)
+        async_fire_time_changed(hass, when)
+        await hass.async_block_till_done()
+        assert source.calls == calls
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.inv("INV-52")
 async def test_05_refresh_tariff_appends_answers_and_fires(
     hass: HomeAssistant, frozen: datetime, meter: FakeMeter, source: type
