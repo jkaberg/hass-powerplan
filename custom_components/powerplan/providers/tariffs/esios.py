@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from custom_components.powerplan.core.pricing.holidays import calendar_for
 from custom_components.powerplan.core.tariffs.sources import (
     Credit,
     Fetched,
@@ -44,5 +45,6 @@ class Esios:
         self, http: Http, operator: str, product: str | None, answers: Mapping[str, Any]
     ) -> Fetched:
         """Return 2.0TD's periods from the last working day's file."""
-        document = await http.get(esios.url(esios.working_day(http.today())))
+        spain = await http.executor(calendar_for, self.country)
+        document = await http.get(esios.url(esios.working_day(http.today(), spain)))
         return esios.parse(document, fetched=http.today(), answers=answers)

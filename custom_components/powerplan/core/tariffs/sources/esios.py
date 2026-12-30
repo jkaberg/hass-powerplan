@@ -13,7 +13,7 @@ closed. The contracted kW per period stays the household's (the ES template's
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Final
 
@@ -23,6 +23,8 @@ from .base import Fetched, Operator, QualityError, Question, slug
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+    from ...pricing.context import HolidayCalendar
 
 __all__ = ["KEY", "PERIODS", "operators", "parse", "url", "working_day"]
 
@@ -44,10 +46,13 @@ def url(day: date) -> str:
     return f"https://api.esios.ree.es/archives/70/download_json?date={day.isoformat()}"
 
 
-def working_day(today: date) -> date:
-    """Return the last Monday–Friday before `today`: its file names all three periods."""
+def working_day(today: date, holidays: HolidayCalendar) -> date:
+    """Return the last working day before `today`: its file names all three periods.
+
+    A national holiday's hours are all P3, as a weekend's are (D-0878).
+    """
     day = today - timedelta(days=1)
-    while day.weekday() >= 5:  # noqa: PLR2004 - Saturday
+    while day.weekday() not in _WEEKDAYS or holidays.is_holiday(day):
         day -= timedelta(days=1)
     return day
 
@@ -61,10 +66,12 @@ def _period_of(hour: int) -> str:
     return next(key for key, spans in PERIODS.items() if any(a <= hour < b for a, b in spans))
 
 
-def _terms(document: bytes) -> dict[str, Decimal]:
+def _terms(document: bytes) -> tuple[date, dict[str, Decimal]]:
+    """Return the file's day and each period's term."""
     try:
         rows = json.loads(document)["PVPC"]
-    except (ValueError, KeyError, TypeError) as err:
+        day = datetime.strptime(rows[0]["Dia"], "%d/%m/%Y").date()
+    except (ValueError, KeyError, TypeError, IndexError) as err:
         msg = f"{KEY}: not the PVPC file: {err}"
         raise QualityError(msg) from err
     found: dict[str, set[Decimal]] = {key: set() for key in PERIODS}
@@ -74,7 +81,11 @@ def _terms(document: bytes) -> dict[str, Decimal]:
     if any(len(values) != 1 for values in found.values()):
         msg = f"{KEY}: the day's TEUPCB is not one value per 2.0TD period: {found}"
         raise QualityError(msg)
-    return {key: values.pop() / _MWH for key, values in found.items()}
+    terms = {key: values.pop() / _MWH for key, values in found.items()}
+    if len(set(terms.values())) == 1:
+        msg = f"{KEY}: {day} is one price all day - a holiday, not a working day"
+        raise QualityError(msg)
+    return day, terms
 
 
 def _filter(spans: tuple[tuple[int, int], ...]) -> TimeFilter:
@@ -87,12 +98,12 @@ def _filter(spans: tuple[tuple[int, int], ...]) -> TimeFilter:
 
 def parse(document: bytes, *, fetched: date, answers: Mapping[str, Any]) -> Fetched:
     """Return 2.0TD's energy term per period and the contract's two powers, asked."""
-    terms = _terms(document)
+    day, terms = _terms(document)
     questions = (
         Question("p1_kw", 4.6, "Your contracted power for P1 (punta y llano), kW, from your bill."),
         Question("p2_kw", 4.6, "Your contracted power for P2 (valle), kW, from your bill."),
     )
-    since = date(fetched.year, 1, 1)
+    since = date(day.year, 1, 1)
     key = slug("es", "2.0td", KEY)
     power = ContractedPower(
         limits=(

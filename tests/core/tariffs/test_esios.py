@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from custom_components.powerplan.core.pricing.holidays import NO_HOLIDAYS, calendar_for
 from custom_components.powerplan.core.tariffs.model import ContractedPower
 from custom_components.powerplan.core.tariffs.sources import QualityError, esios
 from custom_components.powerplan.providers.tariffs.esios import Esios
@@ -65,7 +66,25 @@ def test_a_day_whose_hours_disagree_with_the_periods_fails_closed() -> None:
 
 async def test_the_fetch_reads_the_last_working_day() -> None:
     """On Thursday the 24th, Wednesday's file; on a Monday, Friday's."""
-    assert esios.working_day(date(2026, 9, 28)) == date(2026, 9, 25)
+    assert esios.working_day(date(2026, 9, 28), NO_HOLIDAYS) == date(2026, 9, 25)
     http = FixtureHttp({esios.url(date(2026, 9, 23)): FILE})
     fetched = await Esios().fetch(http, "2.0td", None, {})  # type: ignore[arg-type]
     assert fetched.grid.energy[0].fallback == Decimal("0.00329")
+
+
+def test_29_a_holidays_file_is_neither_chosen_nor_taken() -> None:
+    """D-0878: every hour of a holiday is P3, so its file would make the whole year flat."""
+    spain = calendar_for("ES")
+    assert esios.working_day(date(2026, 12, 27), spain) == date(2026, 12, 24)
+    assert esios.working_day(date(2027, 1, 2), spain) == date(2026, 12, 31)
+    rows = json.loads(FILE)
+    for row in rows["PVPC"]:
+        row["TEUPCB"] = "3,29"
+    with pytest.raises(QualityError):
+        esios.parse(json.dumps(rows).encode(), fetched=CAPTURED, answers={})
+
+
+def test_29_the_prices_are_the_files_years() -> None:
+    """D-0878: December's file read on 2 January is still 2026's tariff."""
+    grid = esios.parse(FILE, fetched=date(2027, 1, 2), answers={}).grid
+    assert grid.energy[0].valid_from == date(2026, 1, 1)
