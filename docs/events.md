@@ -106,7 +106,7 @@ triggers:
 <a name="comfort_violation"></a>
 ### Comfort missed
 
-An appliance is below its comfort minimum. `served` is `true` when PowerPlan is already bringing it back.
+An appliance is below its comfort minimum. `served` is `true` when PowerPlan is already bringing it back. Turning a thermostat up by more than **Colder than the setpoint, at most** also gives this event, until the room is warm.
 
 ```yaml
 triggers:

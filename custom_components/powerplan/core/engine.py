@@ -106,6 +106,7 @@ from .loads import (
     transition,
 )
 from .loads.gate import Decision, GateState, TransportBudget
+from .loads.limits import MOVES_LIMITS, with_limits
 from .loads.stores.energy import BAND_KEYS
 from .loads.targets import CalendarEvent, PresenceMode, profile_from_params
 from .loads.types import base as device_types
@@ -1209,6 +1210,9 @@ class Engine:
         inputs give the same loads - kept on the engine so every step of the
         tick reads one tuple. A comfort key rebuilds the target profile from the
         merged parameters, the way the flow built it (`profile_from_params`).
+        A comfort target that moves takes its limits with it, and the kind and the
+        store hold those limits: they are rebuilt on this very tick, or the old
+        minimum would be written back once (D4 §5.17).
         """
         if not knobs.load_params:
             self._loads = self._configured
@@ -1219,13 +1223,17 @@ class Engine:
             if not overrides:
                 out.append(load)
                 continue
-            params = {**load.config.params, **overrides}
+            params = with_limits({**load.config.params, **overrides})
             target = load.config.target
             if any(key in overrides for key in _TARGET_KEYS):
                 target = profile_from_params(params) or target
             config = replace(load.config, params=params, target=target)
-            if any(key in overrides for key in _STORE_KEYS):
-                out.append(device_types.get(config.type_key).build(config))
+            if any(key in overrides for key in _STORE_KEYS) or (
+                params.get("colder_k") is not None and MOVES_LIMITS & overrides.keys()
+            ):
+                built = device_types.get(config.type_key).build(config)
+                # The gate carries the profile's stricter floors, which a build knows nothing of.
+                out.append(replace(built, gate=load.gate))
                 continue
             out.append(replace(load, config=config))
         self._loads = tuple(out)

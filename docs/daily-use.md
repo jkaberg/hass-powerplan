@@ -30,7 +30,7 @@ Set its **Control** to **Don't control** to take it out of PowerPlan's hands, or
 <a name="targets"></a>
 ## Targets and comfort
 
-Change the home's **Capacity step target** and **Strictness** at any time; the next plan uses them. For each appliance, change **Comfort temperature**, **Never colder than**, **Ready by** or **Charge to** on its device.
+Change the home's **Capacity step target** and **Strictness** at any time; the next plan uses them. For each appliance, change **Comfort temperature**, **Colder than the setpoint, at most**, **Ready by** or **Charge to** on its device.
 
 <a name="notifications"></a>
 ## Notifications

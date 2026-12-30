@@ -38,7 +38,7 @@ The plan says what would be cheapest. The moment makes sure the home stays safe 
 ## What PowerPlan never does
 
 - It never turns off a heat pump's power, or pauses one while it defrosts.
-- It never lets a floor, a room or a tank go below the lowest temperature you set.
+- It never lets a floor or a room fall further below your thermostat's setpoint than you allow, or a tank below the lowest temperature you set.
 - It never writes to an appliance in trial mode, or while **Automatic control** is off.
 - It never sends your data anywhere, except your postcode to your country's address register and the requests to fetch your grid tariff.
 

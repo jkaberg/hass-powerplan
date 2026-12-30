@@ -208,7 +208,7 @@ class CalendarEvent:
 def profile_from_params(params: Mapping[str, Any]) -> TargetProfile | None:
     """Return the target profile a type's derived parameters describe (D4 §4.4).
 
-    `comfort_c` makes a thermal load; `floor_c` (the questionnaire's `min_c`,
+    `comfort_c` makes a thermal load; `floor_c` (a tank's own minimum, a room's from its distance,
     derived) is the floor it never goes under, `max_c` the ceiling, and
     `follow_presence` whether away and vacation move it. `night_setback` and
     `night_delta` lower it through the night, which is `night_start` to

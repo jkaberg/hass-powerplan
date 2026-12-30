@@ -181,6 +181,12 @@
       },
       "hours_per_day": {
         "default": "mdi:timer-sand"
+      },
+      "colder_k": {
+        "default": "mdi:thermometer-low"
+      },
+      "warmer_k": {
+        "default": "mdi:thermometer-high"
       }
     },
     "switch": {

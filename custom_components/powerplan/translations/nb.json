@@ -1151,6 +1151,12 @@
       "temp_max": {
         "name": "Aldri varmere enn"
       },
+      "colder_k": {
+        "name": "Kaldere enn settpunktet, høyst"
+      },
+      "warmer_k": {
+        "name": "Varmere enn settpunktet, høyst"
+      },
       "charge_target": {
         "name": "Lad til"
       },
@@ -2648,11 +2654,9 @@
             "legionella": "Legionellasyklus",
             "litres": "Tankstørrelse",
             "max_a": "Ladermaks",
-            "max_c": "Aldri over",
             "max_charge_kw": "Maks lading",
             "max_discharge_kw": "Maks utlading",
             "mechanical_thermostat": "Mekanisk termostat",
-            "min_c": "Aldri under",
             "min_soc_now": "Aldri under",
             "persons": "Personer",
             "phases": "Faser",
@@ -2667,7 +2671,9 @@
             "soc_entity": "Ladenivåsensor",
             "start_control": "Startstyring",
             "target_soc": "Lad til",
-            "temp_entity": "Temperaturføler"
+            "temp_entity": "Temperaturføler",
+            "colder_k": "Kaldere enn settpunktet, høyst",
+            "warmer_k": "Varmere enn settpunktet, høyst"
           },
           "data_description": {
             "allow_grid_charge": "Om batteriet kan lade fra nettet i billige timer.",
@@ -2696,11 +2702,9 @@
             "legionella": "Hvem som kjører den ukentlige legionellasyklusen.",
             "litres": "Tankens volum, i liter.",
             "max_a": "Den høyeste strømmen laderen kan levere, i ampere.",
-            "max_c": "Høyeste temperatur når varme lagres i billige timer; tomt bruker rommets vanlige.",
             "max_charge_kw": "Batteriets maksimale ladeeffekt, i kW.",
             "max_discharge_kw": "Batteriets maksimale utladingseffekt, i kW.",
             "mechanical_thermostat": "Tanken har sin egen termostat som PowerPlan ikke kan stille.",
-            "min_c": "Gulvet PowerPlan aldri går under, uansett pris; tomt bruker rommets vanlige.",
             "min_soc_now": "Under dette lader bilen med en gang, uansett pris.",
             "persons": "Hvor mange som bruker varmtvannet.",
             "phases": "Hvor mange faser laderen bruker.",
@@ -2715,7 +2719,9 @@
             "soc_entity": "Bilens egen ladenivåsensor, om den finnes; uten den planlegges det etter tid.",
             "start_control": "Hvordan apparatet startes.",
             "target_soc": "Ladenivået hver økt sikter mot; de fleste biler anbefaler 80 % daglig.",
-            "temp_entity": "En føler på tanken, om det finnes en."
+            "temp_entity": "En føler på tanken, om det finnes en.",
+            "colder_k": "Hvor mange grader under settpunktet rommet kan falle; tomt bruker rommets vanlige.",
+            "warmer_k": "Hvor mange grader over settpunktet PowerPlan kan varme rommet; tomt bruker det vanlige."
           },
           "sections": {
             "advanced": {
@@ -2763,7 +2769,9 @@
                 "step_up_a": "Rampesteg",
                 "suppress_delta_a": "Skriveterskel",
                 "suppress_stale_s": "Skriv på nytt etter",
-                "swing_k": "Termostatsving"
+                "swing_k": "Termostatsving",
+                "colder_k": "Kaldere enn settpunktet, høyst",
+                "warmer_k": "Varmere enn settpunktet, høyst"
               },
               "data_description": {
                 "arrival_sources": "Avansert: kalendere der neste hendelse er en ankomst, en frist for komfortmålet.",
@@ -2807,7 +2815,9 @@
                 "step_up_a": "Avansert: hvor mange ampere grensen økes per skriving på vei opp.",
                 "suppress_delta_a": "Avansert: en endring mindre enn dette skrives ikke.",
                 "suppress_stale_s": "Avansert: sekunder før samme verdi skrives igjen.",
-                "swing_k": "Avansert: termostatens egen hysterese."
+                "swing_k": "Avansert: termostatens egen hysterese.",
+                "colder_k": "Avansert: grader under settpunktet rommet kan falle; tomt bruker rommets vanlige.",
+                "warmer_k": "Avansert: grader over settpunktet PowerPlan kan varme rommet; tomt bruker det vanlige."
               }
             }
           }
@@ -2938,7 +2948,10 @@
                 "param_temp_top_entity": "Øvre føler",
                 "param_temp_bottom_entity": "Nedre føler",
                 "param_ua_w_per_k": "Varmetap",
-                "param_vacation_c": "Ferietemperatur"
+                "param_vacation_c": "Ferietemperatur",
+                "param_colder_k": "Kaldere enn settpunktet, høyst",
+                "param_warmer_k": "Varmere enn settpunktet, høyst",
+                "param_eco_k": "Sparing under komfort"
               },
               "data_description": {
                 "param_allow_grid_charge": "Om batteriet kan lade fra nettet i billige timer.",
@@ -3029,7 +3042,10 @@
                 "param_temp_top_entity": "Avansert: en føler til, øverst i tanken.",
                 "param_temp_bottom_entity": "Avansert: en føler til, nederst i tanken.",
                 "param_ua_w_per_k": "Utledet.",
-                "param_vacation_c": "Utledet."
+                "param_vacation_c": "Utledet.",
+                "param_colder_k": "Hvor mange grader under settpunktet rommet kan falle; tomt bruker rommets vanlige.",
+                "param_warmer_k": "Hvor mange grader over settpunktet PowerPlan kan varme rommet; tomt bruker det vanlige.",
+                "param_eco_k": "Avansert: hvor mange grader under komfort termostatens sparesettpunkt ligger."
               }
             }
           }
@@ -3142,7 +3158,10 @@
                 "param_temp_top_entity": "Øvre føler",
                 "param_temp_bottom_entity": "Nedre føler",
                 "param_ua_w_per_k": "Varmetap",
-                "param_vacation_c": "Ferietemperatur"
+                "param_vacation_c": "Ferietemperatur",
+                "param_colder_k": "Kaldere enn settpunktet, høyst",
+                "param_warmer_k": "Varmere enn settpunktet, høyst",
+                "param_eco_k": "Sparing under komfort"
               },
               "data_description": {
                 "param_allow_grid_charge": "Om batteriet kan lade fra nettet i billige timer.",
@@ -3233,7 +3252,10 @@
                 "param_temp_top_entity": "Avansert: en føler til, øverst i tanken.",
                 "param_temp_bottom_entity": "Avansert: en føler til, nederst i tanken.",
                 "param_ua_w_per_k": "Utledet.",
-                "param_vacation_c": "Utledet."
+                "param_vacation_c": "Utledet.",
+                "param_colder_k": "Hvor mange grader under settpunktet rommet kan falle; tomt bruker rommets vanlige.",
+                "param_warmer_k": "Hvor mange grader over settpunktet PowerPlan kan varme rommet; tomt bruker det vanlige.",
+                "param_eco_k": "Avansert: hvor mange grader under komfort termostatens sparesettpunkt ligger."
               }
             }
           }

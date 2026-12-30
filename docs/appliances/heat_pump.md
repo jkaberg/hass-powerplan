@@ -45,8 +45,7 @@ Where the room's temperature is already in Home Assistant's history, PowerPlan m
 
 If the cooling measurement is too thin to use and PowerPlan has at least 7 days of what the heat pump draws, it works out the room's heat loss from that draw instead: the electricity drawn divided by how much warmer the room is than outdoors. The review says "measured: holds on 40 W". A cooling measurement that passes later replaces it.
 
-> [!NOTE]
-> Since v0.0.11, that starting figure is 0.012 where it was 0.03. A heat pump set up before it keeps the cooling time it was given, until the next measurement replaces it.
+Since v0.0.11, that starting figure is 0.012 where it was 0.03. A heat pump set up before it keeps the cooling time it was given, until the next measurement replaces it.
 
 Where the heat pump's setpoint is in Home Assistant's history, a temperature it held for at least half of the last 14 days is the comfort temperature, and is not asked. It is never taken from a heat pump PowerPlan has already controlled, since then the history is PowerPlan's own.
 
@@ -61,6 +60,8 @@ Where the heat pump's setpoint is in Home Assistant's history, a temperature it 
 | Comfort temperature | The temperature you want when home; blank uses the room's usual. |
 | Advanced › COP curve | Advanced: outdoor temperature to COP, as `-10:2.1, 7:3.8`. |
 | Advanced › Band | Advanced: the kelvin the room may swing around the target. |
+| Colder than the setpoint, at most | How many degrees under the setpoint the room may fall; blank uses the room's usual. |
+| Warmer than the setpoint, at most | How many degrees over the setpoint PowerPlan may warm the room; blank uses the usual. |
 | Advanced › Command interval | Advanced: seconds between two writes to the device. |
 | Advanced › Dwell | Advanced: seconds a setpoint is held before the next change. |
 | Plan for cooling | Plan for summer: cool the room to the comfort temperature instead of heating it. |
@@ -110,6 +111,22 @@ By default the room is warmed within its band before the price rises, and the he
 Switch **Plan for cooling** on and off when you switch your unit between heating and cooling. **Run now** holds comfort whatever the price.
 
 ## Limits
+
+<a name="limits"></a>
+### How far from the setpoint
+
+The limits follow the thermostat. **Colder than the setpoint, at most** is how far under it the room may fall, and **Warmer than the setpoint, at most** how far over it PowerPlan may warm it. With 2 degrees each way, a setpoint of 25 °C gives 23 to 27, 20 gives 18 to 22, and 12 gives 10 to 14. So a heating mode or an automation that turns the thermostat down is followed at once.
+
+You start with 4 degrees colder and the **Band** warmer. PowerPlan never warms the room past the band, even when you allow more. With **Plan for cooling** on, the two change places: the room may be 4 degrees warmer, and is cooled ahead by the band. Your own numbers change places too when you switch it.
+
+PowerPlan never aims for less than 5 °C, whatever the setpoint.
+
+If you turn the thermostat up by more than the colder distance, the room is suddenly under its limit. PowerPlan then heats it at once, over your capacity target if it has to. Turn it up in smaller steps, or allow a larger distance, to avoid that.
+
+> [!NOTE]
+> Since v0.0.24, the two limits follow the setpoint. Before, they were two fixed temperatures, so a thermostat turned down to 12 °C was put back up to its minimum. An appliance set up before is converted from the limits it had. If its thermostat was outside them at the update, on Away for example, it gets the usual distances. **Never colder than** and **Never warmer than** are gone from this appliance, so an automation that sets them has to set the two new entities instead.
+
+### The device
 
 PowerPlan never turns the heat pump's power off and never pauses it while it defrosts. The band is at most 2 degrees each way. It changes the setpoint at most once an hour, since a heat pump takes up to an hour and a half to respond, so a price that moves every 15 minutes is planned by its hourly average.
 

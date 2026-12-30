@@ -4083,3 +4083,20 @@ Unchanged for 2027: VAT in every EU module (TEDB asked for 2027-01-01; France's 
 
 Norgespris ends with its price period and is ordered again, by 20 January for the year from the 1st. PowerPlan cannot see whether it was; the user page says so. Affects D1 §5.4, D13 §9, §10, §19 26-29.
 **Rejected:** migrating the stored 0.40 to 0.45 - the last days of 2026 and January's look back at December would be priced wrong. Dropping to spot on 1 January until the household confirms - wrong for everyone who orders again.
+
+### D-0879 · A room's limits are distances from the household's setpoint
+
+Issue #42: a cabin's heating mode sets the thermostat from 23 to 12 °C on Away. PowerPlan adopted 12 as the target, clamped it to its fixed minimum and wrote 22 back.
+
+| point | choice |
+|---|---|
+| what is stored | `colder_k` and `warmer_k` for floors, panel heaters and heat pumps, in place of the fixed minimum and maximum. A tank keeps those |
+| where they become temperatures | one pure function, `core/loads/limits.py::with_limits`, wherever `comfort_c` can move; the engine rebuilds kind and store on that tick |
+| absolute still | 5 °C and the covering's maximum, now stored as `cover_max_c` |
+| INV-55 | holds: the household's setpoint is configuration. Schedule, night and presence still move the target only |
+| the two numbers | written to the subentry. Restored values would have fought the gear flow and this migration, which had to read the old ones from the restore state |
+| `eco_k` | the energy-saving setpoint follows too: it stayed 20 °C with the target at 12, so a pause would have heated the room |
+| the floor's `warmer_k` | 2 K. The plan banks at most 1 (`bank_k`), so a new floor is steered as before |
+
+Affects D4 §5.8, §5.17, §6.1, §6.4, §6.5, §9 73-74, D8 §5.5, §5.16, HLD INV-55.
+**Rejected:** see D4 §11: distances next to the fixed limits, a fixed guard under them, and not counting a raised setpoint as a violated floor. Also recalculating only when the dial is adopted: the comfort number and the gear flow move the target too.

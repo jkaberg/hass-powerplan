@@ -4,14 +4,13 @@
     "area_m2": 12.0,
     "arrival_sources": [],
     "coast_tau_h": null,
+    "colder_k": null,
     "comfort_c": null,
     "command_interval_s": 1200.0,
     "covering": "wood",
     "follow_presence": false,
     "heating_type": "cable_in_screed",
     "loss_coeff_w_per_k": null,
-    "max_c": null,
-    "min_c": null,
     "min_off_s": 900.0,
     "min_on_s": 900.0,
     "night_setback": false,
@@ -19,7 +18,8 @@
     "schedule_entity": null,
     "screed_depth_mm": null,
     "sensor": "floor",
-    "swing_k": null
+    "swing_k": null,
+    "warmer_k": null
   },
   "ctx": {
     "area": "Bad 1. etasje",
@@ -28,12 +28,12 @@
     ]
   },
   "derived": {
-    "derivation_version": 6,
+    "derivation_version": 7,
     "explanation_key": "floor_heating_review",
     "explanation_params": {
       "comfort_c": 24.0,
       "covering": "wood",
-      "max_c": 27.0,
+      "max_c": 26.0,
       "nameplate_w": 960.0,
       "room": "bathroom",
       "store": "slab",
@@ -45,9 +45,12 @@
       "area_m2": 12.0,
       "arrival_sources": [],
       "coast_tau_h": 60.0,
+      "colder_k": 3.0,
       "comfort_c": 24.0,
       "command_interval_s": 1200.0,
+      "cover_max_c": 27.0,
       "covering": "wood",
+      "eco_k": 2.0,
       "eco_setpoint_c": 22.0,
       "floor_c": 21.0,
       "floor_min_limit_c": 21.0,
@@ -57,7 +60,7 @@
       "kind": "mode",
       "kwh_per_k": 0.264,
       "loss_coeff_w_per_k": null,
-      "max_c": 27.0,
+      "max_c": 26.0,
       "min_off_s": 900.0,
       "min_on_s": 900.0,
       "nameplate_w": 960.0,
@@ -72,7 +75,8 @@
       "store": "slab",
       "substitutable": false,
       "swing_k": 1.0,
-      "w_per_m2": 80.0
+      "w_per_m2": 80.0,
+      "warmer_k": 2.0
     },
     "priority": 32,
     "strategy": "heat_capacitor",

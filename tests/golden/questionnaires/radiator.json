@@ -11,23 +11,24 @@
   "answers": {
     "area_m2": null,
     "arrival_sources": [],
+    "colder_k": null,
     "comfort_c": null,
     "command_interval_s": 300.0,
     "control": "plug",
     "follow_presence": false,
     "force_max_h": 6.0,
     "heater_type": "panel",
-    "min_c": null,
     "min_off_s": 1800.0,
     "min_on_s": 1800.0,
     "night_setback": false,
     "power_entity": "sensor.panelovn_power",
     "power_w": 800.0,
     "room": "bedroom",
-    "schedule_entity": null
+    "schedule_entity": null,
+    "warmer_k": null
   },
   "derived": {
-    "derivation_version": 4,
+    "derivation_version": 5,
     "explanation_key": "radiator_review",
     "explanation_params": {
       "comfort_c": 19.0,
@@ -43,6 +44,7 @@
       "area_m2": 12.0,
       "arrival_sources": [],
       "coast_tau_h": null,
+      "colder_k": 1.0,
       "comfort_c": 19.0,
       "command_interval_s": 300.0,
       "control": "plug",
@@ -66,7 +68,8 @@
       "store": "room",
       "substitutable": true,
       "vacation_c": 19.0,
-      "volume_m3": 30.0
+      "volume_m3": 30.0,
+      "warmer_k": 2.0
     },
     "priority": 30,
     "strategy": "heat_capacitor",

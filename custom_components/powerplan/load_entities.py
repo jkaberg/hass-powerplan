@@ -7,7 +7,7 @@ level: daily use in the Controls and Sensors cards - `control`, `plan_status`,
 the month's cost and savings, and the type's own knobs (charge to, ready by,
 hours per day, comfort where no device setpoint owns it); tuning under
 Configuration - strategy, priority, follow presence, run now at most, always
-charge to at least, never colder/warmer than; everything else Diagnostic and off
+charge to at least, how far from the setpoint; everything else Diagnostic and off
 by default. Setup stays in the gear flow (level 3).
 
 Knobs push into the runtime and are read live on the next tick (INV-47); the
@@ -52,6 +52,7 @@ from .core.accounting_hook import store_kind_of
 from .core.engine import LoadStatus
 from .core.forecasts.fit import Fit, FitKey
 from .core.loads import Load, Role
+from .core.loads.limits import COLDER_MAX_K, COLDER_MIN_K, WARMER_MAX_K
 from .core.loads.stores.energy import EnergyStore
 from .core.loads.stores.thermal import RoomStore, SlabStore, TankStore
 from .core.loads.types import base as device_types
@@ -100,6 +101,11 @@ def _loads(runtime: Runtime, loads: Iterable[Load] | None = None) -> Iterable[Lo
 
 def _thermal_target(load: Load) -> bool:
     return load.config.type_key in THERMAL_TYPES and load.config.target is not None
+
+
+def _relative_limits(load: Load) -> bool:
+    """Whether the load's limits are distances from its setpoint: all but the tank (D-0879)."""
+    return _thermal_target(load) and load.config.params.get("colder_k") is not None
 
 
 # --------------------------------------------------------------------------- #
@@ -325,6 +331,9 @@ class ParamNumber:
     #: for every type (D4 §6, review CTL-5). `min_value`/`max_value` are the
     #: fallback when the type asks none of them.
     questions: tuple[str, ...] = ()
+    #: Written into the subentry, where the gear flow and a migration read it, rather than
+    #: restored by the entity over whatever the subentry says (D-0879).
+    stored: bool = False
 
     def range_for(self, load: Load) -> tuple[float, float]:
         """Return the knob's range for this load's type, from its questionnaire (CTL-5)."""
@@ -359,11 +368,11 @@ PARAM_NUMBERS: tuple[ParamNumber, ...] = (
         unit=UnitOfTemperature.CELSIUS,
         min_value=5.0,
         max_value=80.0,
-        questions=("min_c", "comfort_min_c", "comfort_c"),
+        questions=("comfort_min_c", "comfort_c"),
         step=0.5,
         category=EntityCategory.CONFIG,
         enabled=False,
-        applies=lambda load, _runtime: _thermal_target(load),
+        applies=lambda load, _runtime: _thermal_target(load) and not _relative_limits(load),
     ),
     ParamNumber(
         key="temp_max",
@@ -375,7 +384,33 @@ PARAM_NUMBERS: tuple[ParamNumber, ...] = (
         step=0.5,
         category=EntityCategory.CONFIG,
         enabled=False,
-        applies=lambda load, _runtime: _thermal_target(load),
+        applies=lambda load, _runtime: _thermal_target(load) and not _relative_limits(load),
+    ),
+    ParamNumber(
+        key="colder_k",
+        param="colder_k",
+        unit=UnitOfTemperature.KELVIN,
+        min_value=COLDER_MIN_K,
+        max_value=COLDER_MAX_K,
+        questions=("colder_k",),
+        step=0.5,
+        category=EntityCategory.CONFIG,
+        enabled=False,
+        applies=lambda load, _runtime: _relative_limits(load),
+        stored=True,
+    ),
+    ParamNumber(
+        key="warmer_k",
+        param="warmer_k",
+        unit=UnitOfTemperature.KELVIN,
+        min_value=0.0,
+        max_value=WARMER_MAX_K,
+        questions=("warmer_k",),
+        step=0.5,
+        category=EntityCategory.CONFIG,
+        enabled=False,
+        applies=lambda load, _runtime: _relative_limits(load),
+        stored=True,
     ),
     ParamNumber(
         key="charge_target",
@@ -435,6 +470,8 @@ class LoadParamNumber(LoadEntity, RestoreNumber, NumberEntity):
     async def async_added_to_hass(self) -> None:
         """Restore the last value and push it to the runtime."""
         await super().async_added_to_hass()
+        if self.description.stored:
+            return
         last = await self.async_get_last_number_data()
         if last is not None and last.native_value is not None:
             value = float(last.native_value)
@@ -449,6 +486,9 @@ class LoadParamNumber(LoadEntity, RestoreNumber, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Move the parameter."""
+        if self.description.stored:
+            self.runtime.async_store_load_param(self.load_id, self.description.param, value)
+            return
         await self.runtime.async_set_load_param(self.load_id, self.description.param, value)
         self.async_write_ha_state()
 

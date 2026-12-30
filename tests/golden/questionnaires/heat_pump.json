@@ -5,6 +5,7 @@
     "arrival_sources": [],
     "band_k": 1.0,
     "building": "2000_2010",
+    "colder_k": null,
     "comfort_c": 21.0,
     "command_interval_s": 900.0,
     "cooling": false,
@@ -23,7 +24,8 @@
     "preheat": false,
     "preheat_max_outdoor_c": null,
     "rated_kw": 1.5,
-    "schedule_entity": null
+    "schedule_entity": null,
+    "warmer_k": null
   },
   "ctx": {
     "area": "Stue",
@@ -37,7 +39,7 @@
     }
   },
   "derived": {
-    "derivation_version": 6,
+    "derivation_version": 7,
     "explanation_key": "heat_pump_review",
     "explanation_params": {
       "area_m2": 60.0,
@@ -58,6 +60,7 @@
       "building": "2000_2010",
       "can_cool": true,
       "coast_tau_h": 42.9,
+      "colder_k": 4.0,
       "comfort_c": 21.0,
       "command_interval_s": 900.0,
       "cop_curve": {
@@ -98,7 +101,8 @@
       "substitutable": true,
       "u_envelope_w_per_m2k": 0.7,
       "vacation_c": 18.0,
-      "volume_m3": 150.0
+      "volume_m3": 150.0,
+      "warmer_k": 1.0
     },
     "priority": 50,
     "strategy": "heat_capacitor",

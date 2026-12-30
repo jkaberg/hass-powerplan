@@ -39,6 +39,7 @@ from ...model import ComfortState, Demand, Grant, Mode, Urgency
 from ..base import Load, LoadConfig, LoadCtx, LoadState, gate_config, recall, remember
 from ..kinds.base import ControlKind, KindCtx, Role
 from ..kinds.setpoint import BAND_MAX_K, DEFAULT_STEP_K, Setpoint, SetpointCfg
+from ..limits import COLDER_MAX_K, COLDER_MIN_K, WARMER_MAX_K, in_range, limits_of
 from ..needs import Need, Tier, need
 from ..questionnaire import Answers, Derived, Option, QCtx, Question, QuestionKind, Questionnaire
 from ..stores.cop import DEFAULT_COP_CURVES, HEATING_TYPES, CopCurve, a2w_curve
@@ -63,7 +64,7 @@ __all__ = [
 ]
 
 #: Bumped whenever a table below changes (INV-66).
-DERIVATION_VERSION: Final = 6
+DERIVATION_VERSION: Final = 7
 
 #: `LoadState.learned` keys this type owns: the previous outlet and power sample
 #: the defrost detector compares against (`design/DECISIONS.md` D-0200).
@@ -119,6 +120,22 @@ FLOOR_BELOW_COMFORT_K: Final = 4.0
 
 #: How far ahead the pump looks for its next step-up; D5 plans the rest (§5.8).
 _DEADLINE_HORIZON: Final = timedelta(hours=24)
+
+
+def default_distances(band_k: float, *, cooling: bool) -> tuple[float, float]:
+    """Return how much colder and warmer than its setpoint the room may be, unasked.
+
+    The side it never passes is `FLOOR_BELOW_COMFORT_K` away, the side it banks
+    towards one band; cooling swaps them (D4 §5.14).
+    """
+    if cooling:
+        return in_range(band_k, FLOOR_BELOW_COMFORT_K)
+    return in_range(FLOOR_BELOW_COMFORT_K, band_k)
+
+
+def _or(value: Any, fallback: float) -> float:
+    """Return the answered number, or the derived one."""
+    return fallback if value is None else float(value)
 
 
 def _rated_default(ctx: QCtx) -> float:
@@ -200,6 +217,26 @@ QUESTIONNAIRE = Questionnaire(
             max=BAND_MAX_K,
             advanced=True,
             help_key="heat_pump_band",
+        ),
+        Question(
+            key="colder_k",
+            kind=QuestionKind.NUMBER,
+            derived_default=True,
+            unit="K",
+            min=COLDER_MIN_K,
+            max=COLDER_MAX_K,
+            advanced=True,
+            help_key="heat_pump_colder",
+        ),
+        Question(
+            key="warmer_k",
+            kind=QuestionKind.NUMBER,
+            derived_default=True,
+            unit="K",
+            min=0.0,
+            max=WARMER_MAX_K,
+            advanced=True,
+            help_key="heat_pump_warmer",
         ),
         Question(
             key="command_interval_s",
@@ -370,7 +407,10 @@ class HeatPump:
         # Cooling mirrors the band (D4 §5.14): the limit it never crosses is
         # *above* comfort, and the bank's end is below it (INV-29, INV-55, INV-56).
         sign = -1.0 if cooling else 1.0
-        floor_c = comfort_c - sign * FLOOR_BELOW_COMFORT_K
+        colder_default, warmer_default = default_distances(band_k, cooling=cooling)
+        colder_k = _or(answers.get("colder_k"), colder_default)
+        warmer_k = _or(answers.get("warmer_k"), warmer_default)
+        limits = limits_of(comfort_c, colder_k, warmer_k, band_k=band_k, cooling=cooling)
 
         params: dict[str, Any] = {
             "kind": "setpoint",
@@ -389,13 +429,15 @@ class HeatPump:
             "nameplate_w": rated_kw * 1000.0,
             "cop_curve": {f"{float(point)}": float(cop) for point, cop in sorted(curve.items())},
             "comfort_c": comfort_c,
-            "floor_c": floor_c,
-            "vacation_c": floor_c + sign * 1.0,
+            "colder_k": colder_k,
+            "warmer_k": warmer_k,
+            "floor_c": limits.floor_c,
+            "vacation_c": limits.floor_c + sign * 1.0,
             # INV-29 bounds the setpoint to `comfort ± band`, so the store's
             # maximum is the top of that band and nothing may bank past it
             # (INV-56).
-            "max_c": comfort_c + sign * band_k,
-            "shed_setpoint_c": floor_c,
+            "max_c": limits.bank_c,
+            "shed_setpoint_c": limits.floor_c,
             "band_k": band_k,
             "device_min_c": ctx.readable.get("min_temp"),
             "device_max_c": ctx.readable.get("max_temp"),

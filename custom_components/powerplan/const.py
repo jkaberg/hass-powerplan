@@ -72,8 +72,11 @@ LOAD_MANUAL_OVERRIDES: Final = "manual_overrides"
 LOAD_TITLE_USER_SET: Final = "title_user_set"
 #: Low, normal, high - the numbers the allocator reads (D-0411, D-0422).
 PRIORITY_LEVELS: Final[dict[str, int]] = {"low": 15, "normal": 30, "high": 45}
-_THERMAL_SETTINGS: Final = frozenset(
-    {"comfort_c", "min_c", "comfort_min_c", "floor_c", "max_c", "follow_presence"}
+_TANK_SETTINGS: Final = frozenset(
+    {"comfort_c", "comfort_min_c", "floor_c", "max_c", "follow_presence"}
+)
+_ROOM_SETTINGS: Final = frozenset(
+    {"comfort_c", "colder_k", "warmer_k", "follow_presence", "night_setback"}
 )
 #: The answers and parameters an appliance entity owns once the appliance exists
 #: (levels 1–2, D8 §5.16): the gear flow reads them back and never asks or
@@ -81,11 +84,11 @@ _THERMAL_SETTINGS: Final = frozenset(
 ENTITY_SETTINGS: Final[dict[str, frozenset[str]]] = {
     "ev": frozenset({"target_soc", "min_soc_now", "force_max_h"}),
     "generic_switch": frozenset({"hours_per_day", "force_max_h"}),
-    "water_heater": _THERMAL_SETTINGS | {"ready_by", "force_max_h"},
+    "water_heater": _TANK_SETTINGS | {"ready_by", "force_max_h"},
     "appliance_cycle": frozenset({"ready_by"}),
-    "floor_heating": _THERMAL_SETTINGS | {"night_setback"},
-    "heat_pump": _THERMAL_SETTINGS | {"night_setback"},
-    "radiator": _THERMAL_SETTINGS | {"night_setback"},
+    "floor_heating": _ROOM_SETTINGS,
+    "heat_pump": _ROOM_SETTINGS,
+    "radiator": _ROOM_SETTINGS,
     "battery": frozenset(),
 }
 

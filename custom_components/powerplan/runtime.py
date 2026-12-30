@@ -141,6 +141,7 @@ from .core.loads.gate import OVERRIDE_GRACE, Action, Decision, Origin, setpoint_
 from .core.loads.kinds.base import Role
 from .core.loads.kinds.mode import ModeKind
 from .core.loads.kinds.setpoint import Setpoint
+from .core.loads.limits import DISTANCES, MOVES_LIMITS, with_limits
 from .core.loads.stores.energy import EnergyStore
 from .core.loads.stores.thermal import RoomStore, SlabStore, TankStore
 from .core.loads.targets import CalendarEvent, HaScheduleEntity, PresenceMode, profile_from_params
@@ -1040,7 +1041,8 @@ def load_from_subentry(
     copy: `unknown`, or a code the copy no longer names, is a circuit whose times
     are not known (G15) - never planned, never written.
     """
-    params = {**(data.get(LOAD_PARAMS) or {}), **(night or {})}
+    data = {**data, LOAD_PARAMS: with_limits(data.get(LOAD_PARAMS) or {})}
+    params = {**data[LOAD_PARAMS], **(night or {})}
     if (step := declared_setpoint_step(data)) is not None and "setpoint_step_k" not in params:
         # The thermostat's own step is the finest setpoint the plan may ask it for (D-0818).
         params["setpoint_step_k"] = step
@@ -2293,7 +2295,11 @@ class Runtime:
             else DeviceView.from_states(self.hass, device.entity_ids)
         )
         live = self.load_params.get(load.load_id)
-        cfg = replace(load.config, params={**load.config.params, **live}) if live else load.config
+        cfg = (
+            replace(load.config, params=with_limits({**load.config.params, **live}))
+            if live
+            else load.config
+        )
         wanted = profiles.get(bound.profile).provisions(view, cfg, bound.bindings)
         if not wanted:
             return
@@ -2326,7 +2332,10 @@ class Runtime:
             if error is not None:
                 refused.append(key)
         if landed != dict(state.provisioned):
-            self._set_load_state(load.load_id, replace(state, provisioned=landed))
+            # Read again: a tick may have run while the writes were awaited.
+            self._set_load_state(
+                load.load_id, replace(self._load_state(load.load_id), provisioned=landed)
+            )
         async_report(
             self.hass,
             self.entry.entry_id,
@@ -2799,6 +2808,8 @@ class Runtime:
             )
             return
         load = await self._hydrate_schedule(load)
+        before = self._load(load_id).config.params
+        moved = {key for key in MOVES_LIMITS if before.get(key) != load.config.params.get(key)}
         self.build.loads = tuple(
             load if other.load_id == load_id else other for other in self.build.loads
         )
@@ -2819,6 +2830,11 @@ class Runtime:
         _LOGGER.info(
             "site %s: load %s (%s) updated in place", self.site_name, subentry.title, load_id
         )
+        if moved and self._under_control(load_id):
+            # The thermostat's own floor minimum would hold the old one (D-0879).
+            await self._provision(load, dt_util.utcnow())
+        if moved & set(DISTANCES):
+            await self._tick_and_plan("knob")
 
     def _reload_relations(self) -> None:
         """Rebuild the site's circuits, groups and zones from their subentries and the loads (D7 §2).
@@ -3034,11 +3050,16 @@ class Runtime:
     @callback
     def _store_comfort(self, load_id: str, value: float) -> None:
         """Write an adopted comfort target into the appliance's configuration (INV-27)."""
+        self.async_store_load_param(load_id, "comfort_c", value)
+
+    @callback
+    def async_store_load_param(self, load_id: str, key: str, value: float) -> None:
+        """Write one of the household's own parameters into the subentry, its limits with it."""
         subentry = self.entry.subentries.get(load_id)
         if subentry is None:
             return
-        params = {**(subentry.data.get(LOAD_PARAMS) or {}), "comfort_c": value}
-        manual = sorted({*(subentry.data.get(LOAD_MANUAL_OVERRIDES) or ()), "comfort_c"})
+        params = with_limits({**(subentry.data.get(LOAD_PARAMS) or {}), key: value})
+        manual = sorted({*(subentry.data.get(LOAD_MANUAL_OVERRIDES) or ()), key})
         self.hass.config_entries.async_update_subentry(
             self.entry,
             subentry,

@@ -23,10 +23,10 @@ from ..base import Load, LoadConfig, LoadCtx, LoadState, gate_config
 from ..kinds.base import ControlKind, KindCtx, Role
 from ..kinds.setpoint import DEFAULT_STEP_K, Setpoint, SetpointCfg
 from ..kinds.switch import Switch, SwitchCfg
+from ..limits import COLDER_MAX_K, COLDER_MIN_K, limits_of
 from ..needs import Need, Tier, need
 from ..questionnaire import (
     Answers,
-    Bounds,
     Derived,
     Option,
     QCtx,
@@ -51,7 +51,7 @@ __all__ = [
 ]
 
 #: Bumped whenever a table below changes (INV-66).
-DERIVATION_VERSION: Final = 4
+DERIVATION_VERSION: Final = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,13 +160,23 @@ QUESTIONNAIRE = Questionnaire(
             help_key="radiator_comfort",
         ),
         Question(
-            key="min_c",
+            key="colder_k",
             kind=QuestionKind.NUMBER,
             derived_default=True,
-            unit="°C",
-            min=5.0,
-            max=25.0,
-            help_key="radiator_min",
+            unit="K",
+            min=COLDER_MIN_K,
+            max=COLDER_MAX_K,
+            help_key="radiator_colder",
+        ),
+        Question(
+            key="warmer_k",
+            kind=QuestionKind.NUMBER,
+            derived_default=True,
+            unit="K",
+            min=0.0,
+            max=BANK_ABOVE_COMFORT_K,
+            advanced=True,
+            help_key="radiator_warmer",
         ),
         Question(
             key="min_on_s",
@@ -238,7 +248,6 @@ QUESTIONNAIRE = Questionnaire(
             help_key="radiator_force_max_h",
         ),
     ),
-    bounds=(Bounds(value="comfort_c", low="min_c"),),
 )
 
 
@@ -280,7 +289,9 @@ class Radiator:
         )
         measured_tau = ctx.measured.get("coast_tau_h")
         comfort_c = _or(answers.get("comfort_c"), defaults.comfort_c)
-        floor_c = _or(answers.get("min_c"), defaults.floor_c)
+        colder_k = _or(answers.get("colder_k"), defaults.colder_k)
+        warmer_k = _or(answers.get("warmer_k"), BANK_ABOVE_COMFORT_K)
+        limits = limits_of(comfort_c, colder_k, warmer_k)
 
         params: dict[str, Any] = {
             "kind": "setpoint" if control == "thermostat" else "switch",
@@ -293,10 +304,12 @@ class Radiator:
             "area_m2": area_m2,
             "volume_m3": round(area_m2 * 2.5, 1),
             "comfort_c": comfort_c,
-            "floor_c": floor_c,
-            "vacation_c": floor_c + 1.0,
-            "max_c": comfort_c + BANK_ABOVE_COMFORT_K,
-            "shed_setpoint_c": floor_c,
+            "colder_k": colder_k,
+            "warmer_k": warmer_k,
+            "floor_c": limits.floor_c,
+            "vacation_c": limits.floor_c + 1.0,
+            "max_c": limits.bank_c,
+            "shed_setpoint_c": limits.floor_c,
             # A panel heater's room has no fitted loss coefficient until D10
             # fits one; the loss term is skipped rather than invented (§5.7).
             "heat_loss_w_per_k": None,
@@ -332,7 +345,7 @@ class Radiator:
                 "control": control,
                 "nameplate_w": nameplate_w,
                 "comfort_c": comfort_c,
-                "floor_c": floor_c,
+                "floor_c": limits.floor_c,
                 "threshold_pct": SAVE_MIN_SAVING * 100.0,
             },
             derivation_version=DERIVATION_VERSION,
