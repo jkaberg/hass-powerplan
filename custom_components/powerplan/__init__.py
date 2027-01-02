@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.components.http.server import StaticPathConfig
 from homeassistant.core import Event, EventStateChangedData, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import restore_state
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
@@ -31,7 +33,7 @@ from .const import (
 )
 from .core.tariffs import household
 from .dashboard import async_remove_dashboard, async_setup_dashboard
-from .entity import async_ensure_site_subentry, async_prepare_site_device
+from .entity import async_ensure_site_subentry, async_prepare_site_device, unique_id
 from .flow.load import (
     answered_entities,
     binding_from_data,
@@ -49,9 +51,11 @@ from .storage import (
     ENTRY_MINOR_HEAT_PAIRS,
     ENTRY_MINOR_HOT_WATER,
     ENTRY_MINOR_PRICE,
+    ENTRY_MINOR_RELATIVE_LIMITS,
     ENTRY_MINOR_SITE_SUBENTRY,
     migrate_battery_wear,
     migrate_coast_tau,
+    migrate_comfort_limits,
     migrate_foil_floor,
     migrate_heat_strategy,
     migrate_hot_water,
@@ -134,6 +138,12 @@ async def async_migrate_entry(hass: HomeAssistant, entry: PowerplanConfigEntry) 
     device; a standby answer still at the old 60 W default is cleared so the next
     setup measures it; `hot_water`'s reserve is written in. Every tank keeps its
     strategy (D-0741, D-0743).
+
+    Minor version 9: a battery carries its wear cost (D-0769).
+
+    Minor version 10: a floor's, a panel heater's and a heat pump's fixed limits
+    become distances from the setpoint, and the two number entities that held the
+    fixed ones leave the registry (D-0879).
     """
     if entry.version > 1:
         return False
@@ -164,7 +174,54 @@ async def async_migrate_entry(hass: HomeAssistant, entry: PowerplanConfigEntry) 
         hass.config_entries.async_update_entry(entry, minor_version=ENTRY_MINOR_SITE_SUBENTRY)
         _LOGGER.info("%s: the home device moved under its own subentry", entry.title)
     _run_subentry_migrations(hass, entry, _AFTER_SITE)
+    if entry.minor_version < ENTRY_MINOR_RELATIVE_LIMITS:
+        _migrate_relative_limits(hass, entry)
     return True
+
+
+#: The number entities whose value stood over the subentry, and the parameter each held.
+_LIMIT_KNOBS: Final = {"comfort": "comfort_c", "temp_min": "floor_c", "temp_max": "max_c"}
+
+
+def _migrate_relative_limits(hass: HomeAssistant, entry: PowerplanConfigEntry) -> None:
+    """Turn fixed limits into distances, from what the household's own numbers held (D-0879).
+
+    Those numbers live in Home Assistant's restore state only, so they are read before
+    the two entities that held a fixed limit are removed.
+    """
+    registry = er.async_get(hass)
+    restored = restore_state.async_get(hass).last_states
+    for subentry in list(entry.subentries.values()):
+        live: dict[str, float] = {}
+        rows: dict[str, str] = {}
+        for key, param in _LIMIT_KNOBS.items():
+            entity_id = registry.async_get_entity_id(
+                "number", DOMAIN, unique_id(entry.entry_id, key, subentry.subentry_id)
+            )
+            row = None if entity_id is None else registry.async_get(entity_id)
+            if row is None:
+                continue
+            rows[key] = row.entity_id
+            last = restored.get(row.entity_id)
+            if row.disabled_by is None and last is not None and last.extra_data is not None:
+                value = last.extra_data.as_dict().get("native_value")
+                if isinstance(value, int | float):
+                    live[param] = float(value)
+        migrated = migrate_comfort_limits(subentry.data, live)
+        if migrated is None:
+            continue
+        hass.config_entries.async_update_subentry(entry, subentry, data=migrated)
+        for key in ("temp_min", "temp_max"):
+            if key in rows:
+                registry.async_remove(rows[key])
+        _LOGGER.info(
+            "%s: %s stays within %s K under and %s K over its setpoint",
+            entry.title,
+            subentry.title,
+            migrated["params"]["colder_k"],
+            migrated["params"]["warmer_k"],
+        )
+    hass.config_entries.async_update_entry(entry, minor_version=ENTRY_MINOR_RELATIVE_LIMITS)
 
 
 #: The migrations that rewrite subentries one at a time: the minor version, the

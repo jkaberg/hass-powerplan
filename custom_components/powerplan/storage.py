@@ -39,16 +39,31 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.json import load_json
 
 from .const import DOMAIN
+from .core.loads.limits import (
+    COLDER_MAX_K,
+    COLDER_MIN_K,
+    RESOLVED,
+    WARMER_MAX_K,
+    with_limits,
+)
 from .core.loads.stores.thermal import ROOM_MASS_KWH_PER_K_PER_M3
 from .core.loads.types.battery import WEAR_EUR_PER_KWH, wear_cost_in
 from .core.loads.types.floor_heating import (
     COAST_TAU_DEFAULT_H,
+    ECO_BELOW_COMFORT_K,
     FLOATING_COVERINGS,
     FOIL_UNDER_FLOATING_W_PER_M2,
+    ROOM_DEFAULTS,
+    covering_max_c,
 )
 from .core.loads.types.floor_heating import (
     HEATING_TYPES as FLOOR_HEATING_TYPES,
 )
+from .core.loads.types.floor_heating import (
+    WARMER_K as FLOOR_WARMER_K,
+)
+from .core.loads.types.heat_pump import default_distances
+from .core.loads.types.radiator import BANK_ABOVE_COMFORT_K
 from .core.loads.types.water_heater import (
     LEGIONELLA_DEFAULT_C,
     LEGIONELLA_DRIVE_MARGIN_K,
@@ -407,8 +422,10 @@ ENTRY_MINOR_FOIL: Final = 7
 ENTRY_MINOR_HOT_WATER: Final = 8
 #: Config entry minor version 9: a battery carries `wear_cost`, which replaces `threshold` (D-0769).
 ENTRY_MINOR_BATTERY_WEAR: Final = 9
+#: Config entry minor version 10: a room's limits are distances from its setpoint (D-0879).
+ENTRY_MINOR_RELATIVE_LIMITS: Final = 10
 #: The minor version a new entry is created at, and every migration ends on.
-ENTRY_MINOR: Final = ENTRY_MINOR_BATTERY_WEAR
+ENTRY_MINOR: Final = ENTRY_MINOR_RELATIVE_LIMITS
 
 #: A price-only site's grid party: no capacity component at all (D13 §10).
 #: TS.6 (D13 §10, §12.1): a company's file that left the repository, and where its copy
@@ -769,6 +786,82 @@ def migrate_battery_wear(
         chemistry = str(params.get("chemistry") or (data.get("answers") or {}).get("chemistry"))
         wear = wear_cost_in(chemistry if chemistry in WEAR_EUR_PER_KWH else "lfp", currency)
     return {**data, "strategy_params": {**strategy_params, "wear_cost": wear}}
+
+
+# --------------------------------------------------------------------------- #
+# Limits as distances from the setpoint (D-0879) - config entry minor version 10
+# --------------------------------------------------------------------------- #
+
+
+def _room_distances(kind: str, params: Mapping[str, Any]) -> tuple[float, float]:
+    """Return the distances a new appliance like this one starts with."""
+    if kind == "heat_pump":
+        return default_distances(
+            float(params.get("band_k") or 1.0), cooling=params.get("direction") == "cool"
+        )
+    room = ROOM_DEFAULTS.get(str(params.get("room")), ROOM_DEFAULTS["other"])
+    return room.colder_k, FLOOR_WARMER_K if kind == "floor_heating" else BANK_ABOVE_COMFORT_K
+
+
+def migrate_comfort_limits(
+    data: Mapping[str, Any], live: Mapping[str, float] | None = None
+) -> dict[str, Any] | None:
+    """Return a room's subentry with distances for its fixed limits, or `None` (D-0879).
+
+    `live` is what the appliance's own number entities held, which stands over the
+    subentry. A limit becomes the distance it has from the comfort target now. Two do
+    not: a limit that already was a distance (a panel heater's maximum, both of a heat
+    pump's) keeps it unless the household set another, and a comfort target outside its
+    own limits, a thermostat on Away, says nothing about them, so the defaults stand.
+    """
+    kind = str(data.get("type"))
+    if kind not in {"floor_heating", "radiator", "heat_pump"}:
+        return None
+    params = dict(data.get("params") or {})
+    if params.get("colder_k") is not None or params.get("comfort_c") is None:
+        return None
+    now = {**params, **(live or {})}
+    manual = {*(data.get("manual_overrides") or ()), *(live or {})}
+    comfort = float(now["comfort_c"])
+    colder, warmer = _room_distances(kind, params)
+    fixed = {"floor_heating": {"floor_c", "max_c"}, "radiator": {"floor_c"}}.get(kind, set())
+    owned = {key for key in ("floor_c", "max_c") if key in fixed | manual and now.get(key)}
+    low, high = ("max_c", "floor_c") if params.get("direction") == "cool" else ("floor_c", "max_c")
+    below = comfort - float(now[low]) if low in owned else None
+    above = float(now[high]) - comfort if high in owned else None
+    renamed: dict[str, str] = {}
+    if (below is None or below >= 0.0) and (above is None or above >= 0.0):
+        if below is not None:
+            colder = min(COLDER_MAX_K, max(COLDER_MIN_K, round(below, 1)))
+            renamed[low] = "colder_k"
+        if above is not None:
+            most = BANK_ABOVE_COMFORT_K if kind == "radiator" else WARMER_MAX_K
+            warmer = min(most, round(above, 1))
+            renamed[high] = "warmer_k"
+    params.update(colder_k=colder, warmer_k=warmer)
+    if kind == "floor_heating":
+        params["cover_max_c"] = covering_max_c(
+            str(params.get("room")), str(params.get("covering") or "wood")
+        )
+        eco_k = comfort - float(params.get("eco_setpoint_c") or comfort)
+        own_eco = "eco_setpoint_c" in manual and eco_k > 0.0
+        params["eco_k"] = round(eco_k, 1) if own_eco else ECO_BELOW_COMFORT_K
+        if own_eco:
+            renamed["eco_setpoint_c"] = "eco_k"
+    answers = dict(data.get("answers") or {})
+    for old, key, value in (("min_c", "colder_k", colder), ("max_c", "warmer_k", warmer)):
+        if answers.pop(old, None) is not None and key in renamed.values():
+            answers[key] = value
+    source = dict(data.get("params_source") or {})
+    source.update({key: source.get(old, "typical") for old, key in renamed.items()})
+    kept = {key for key in data.get("manual_overrides") or () if key not in RESOLVED}
+    return {
+        **data,
+        "answers": answers,
+        "params": with_limits(params),
+        "params_source": source,
+        "manual_overrides": sorted(kept | {key for old, key in renamed.items() if old in manual}),
+    }
 
 
 def with_probes(data: Mapping[str, Any], probes: Mapping[str, str]) -> dict[str, Any] | None:

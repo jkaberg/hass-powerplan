@@ -93,6 +93,6 @@ async def test_67_the_entry_migrates_in_the_site_s_currency(hass: HomeAssistant)
 
     assert await async_migrate_entry(hass, entry)
 
-    assert entry.minor_version == ENTRY_MINOR == ENTRY_MINOR_BATTERY_WEAR
+    assert entry.minor_version == ENTRY_MINOR >= ENTRY_MINOR_BATTERY_WEAR
     (sub,) = entry.subentries.values()
     assert sub.data["strategy_params"]["wear_cost"] == pytest.approx(0.46)

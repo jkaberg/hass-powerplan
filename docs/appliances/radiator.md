@@ -53,7 +53,8 @@ Where the thermostat's setpoint is in Home Assistant's history, a temperature it
 | Power | The appliance's power draw, in watts. |
 | Area | The heated area, in square meters. |
 | Comfort temperature | The temperature you want when home; blank uses the room's usual. |
-| Never below | The floor PowerPlan never goes under, whatever the price; blank uses the room's usual. |
+| Colder than the setpoint, at most | How many degrees under the setpoint the room may fall; blank uses the room's usual. |
+| Warmer than the setpoint, at most | How many degrees over the setpoint PowerPlan may warm the room; blank uses the usual. |
 | Advanced › Minimum on | Advanced: seconds a switch stays on at least. |
 | Advanced › Minimum off | Advanced: seconds a switch stays off at least. |
 | Advanced › Command interval | Advanced: seconds between two writes to the device. |
@@ -76,13 +77,29 @@ The panel heater has no follow-up question.
 
 ## The plan
 
-By default PowerPlan keeps the room at comfort and lets it fall at most half a degree in expensive hours, then heats again when the price falls. A heater with its own thermostat may also be warmed up to 2 °C above comfort before a price rise; one on a plug only pauses. A move must save at least 10 % of the heat it moves. The room never goes under its lowest temperature, and a bedroom never under 18 °C. The other plans it offers are listed on [Appliances](README.md#radiator); each is explained on [Plans](../strategies.md).
+By default PowerPlan keeps the room at comfort and lets it fall at most half a degree in expensive hours, then heats again when the price falls. A heater with its own thermostat may also be warmed up to 2 °C above comfort before a price rise; one on a plug only pauses. A move must save at least 10 % of the heat it moves. The room is never let further under the setpoint than you allow. The other plans it offers are listed on [Appliances](README.md#radiator); each is explained on [Plans](../strategies.md).
 
 ## Everyday use
 
 Put a panel heater in a room with a heat pump, and PowerPlan heats with the cheaper one, as [Circuits, groups and rooms](../circuits-groups-rooms.md#room) explains.
 
 ## Limits
+
+<a name="limits"></a>
+### How far from the setpoint
+
+The limits follow the thermostat. **Colder than the setpoint, at most** is how far under it the room may fall, and **Warmer than the setpoint, at most** how far over it PowerPlan may warm it. With 2 degrees each way, a setpoint of 25 °C gives 23 to 27, 20 gives 18 to 22, and 12 gives 10 to 14. So a heating mode or an automation that turns the thermostat down is followed at once.
+
+You start with 3 degrees colder in a bathroom, living room and kitchen, 2 in a hall and 1 in a bedroom, and 2 degrees warmer, which is also the most you can choose.
+
+PowerPlan never aims for less than 5 °C, whatever the setpoint. On a plug, the setpoint is **Comfort temperature** on the appliance.
+
+If you turn the thermostat up by more than the colder distance, the room is suddenly under its limit. PowerPlan then heats it at once, over your capacity target if it has to. Turn it up in smaller steps, or allow a larger distance, to avoid that.
+
+> [!NOTE]
+> Since v0.0.24, the two limits follow the setpoint. Before, they were two fixed temperatures, so a thermostat turned down to 12 °C was put back up to its minimum. An appliance set up before is converted from the limits it had. If its thermostat was outside them at the update, on Away for example, it gets the usual distances. **Never colder than** and **Never warmer than** are gone from this appliance, so an automation that sets them has to set the two new entities instead.
+
+### On a plug
 
 A plug has no temperature: PowerPlan then relies on the room's temperature sensor, or on time.
 

@@ -154,7 +154,7 @@ def test_15e_the_review_step_reads_back_what_was_decided() -> None:
     explanation = explain(answers, derived)
 
     assert explanation.key == "floor_heating_review"
-    assert explanation.params["max_c"] == pytest.approx(27.0)
+    assert explanation.params["max_c"] == pytest.approx(26.0), "2 K over the bathroom's 24"
     assert explanation.params["room"] == "bathroom"
     assert explanation.params["substitutable"] is False
 

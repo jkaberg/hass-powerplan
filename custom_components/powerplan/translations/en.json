@@ -1151,6 +1151,12 @@
       "temp_max": {
         "name": "Never warmer than"
       },
+      "colder_k": {
+        "name": "Colder than the setpoint, at most"
+      },
+      "warmer_k": {
+        "name": "Warmer than the setpoint, at most"
+      },
       "charge_target": {
         "name": "Charge to"
       },
@@ -2648,11 +2654,9 @@
             "legionella": "Legionella cycle",
             "litres": "Tank size",
             "max_a": "Charger maximum",
-            "max_c": "Never above",
             "max_charge_kw": "Maximum charge",
             "max_discharge_kw": "Maximum discharge",
             "mechanical_thermostat": "Mechanical thermostat",
-            "min_c": "Never below",
             "min_soc_now": "Never below",
             "persons": "People",
             "phases": "Phases",
@@ -2667,7 +2671,9 @@
             "soc_entity": "State of charge sensor",
             "start_control": "Start control",
             "target_soc": "Charge to",
-            "temp_entity": "Temperature sensor"
+            "temp_entity": "Temperature sensor",
+            "colder_k": "Colder than the setpoint, at most",
+            "warmer_k": "Warmer than the setpoint, at most"
           },
           "data_description": {
             "allow_grid_charge": "Whether the battery may charge from the grid in cheap hours.",
@@ -2696,11 +2702,9 @@
             "legionella": "Who runs the weekly anti-legionella cycle.",
             "litres": "The tank's volume, in liters.",
             "max_a": "The most current the charger can deliver, in amps.",
-            "max_c": "The highest temperature when storing heat in cheap hours; blank uses the room's usual.",
             "max_charge_kw": "The battery's maximum charging power, in kW.",
             "max_discharge_kw": "The battery's maximum discharging power, in kW.",
             "mechanical_thermostat": "The tank has its own thermostat that PowerPlan cannot set.",
-            "min_c": "The floor PowerPlan never goes under, whatever the price; blank uses the room's usual.",
             "min_soc_now": "Under this the car charges at once whatever the price says.",
             "persons": "How many people use the hot water.",
             "phases": "How many phases the charger uses.",
@@ -2715,7 +2719,9 @@
             "soc_entity": "The car's own charge level sensor, if any; without it, the plan is by time.",
             "start_control": "How the appliance is started.",
             "target_soc": "The charge level every session aims for; most cars recommend 80 % daily.",
-            "temp_entity": "A sensor on the tank, if there is one."
+            "temp_entity": "A sensor on the tank, if there is one.",
+            "colder_k": "How many degrees under the setpoint the room may fall; blank uses the room's usual.",
+            "warmer_k": "How many degrees over the setpoint PowerPlan may warm the room; blank uses the usual."
           },
           "sections": {
             "advanced": {
@@ -2763,7 +2769,9 @@
                 "step_up_a": "Ramp step",
                 "suppress_delta_a": "Write threshold",
                 "suppress_stale_s": "Rewrite after",
-                "swing_k": "Thermostat swing"
+                "swing_k": "Thermostat swing",
+                "colder_k": "Colder than the setpoint, at most",
+                "warmer_k": "Warmer than the setpoint, at most"
               },
               "data_description": {
                 "arrival_sources": "Advanced: calendars whose next event is an arrival, a deadline for the comfort target.",
@@ -2785,7 +2793,7 @@
                 "legionella_temp_c": "Advanced: the temperature the cycle heats to.",
                 "loss_coeff_w_per_k": "Advanced: watts lost per kelvin to the outside.",
                 "coast_tau_h": "Advanced: hours for the floor's heat to fall by two thirds when off.",
-                "max_c": "The highest temperature when storing heat in cheap hours; blank uses the room's usual.",
+                "max_c": "The highest temperature when storing heat in cheap hours; blank uses the tank's usual.",
                 "max_soc": "Advanced: the most the battery is charged to; blank uses the chemistry's.",
                 "wear_cost": "Advanced: what each kWh delivered wears the battery, in your currency; blank uses the chemistry's.",
                 "min_a": "Advanced: the lowest current the car keeps charging at before it stops.",
@@ -2807,7 +2815,9 @@
                 "step_up_a": "Advanced: how many amps the limit rises per write on the way up.",
                 "suppress_delta_a": "Advanced: a change smaller than this is not written.",
                 "suppress_stale_s": "Advanced: seconds after which the same value is written again.",
-                "swing_k": "Advanced: the thermostat's own hysteresis."
+                "swing_k": "Advanced: the thermostat's own hysteresis.",
+                "colder_k": "Advanced: degrees under the setpoint the room may fall; blank uses the room's usual.",
+                "warmer_k": "Advanced: degrees over the setpoint PowerPlan may warm the room; blank uses the usual."
               }
             }
           }
@@ -2882,7 +2892,6 @@
                 "param_max_w": "Maximum power",
                 "param_mechanical_thermostat": "Mechanical thermostat",
                 "param_min_a": "Minimum current",
-                "param_min_c": "Never below",
                 "param_min_off_s": "Minimum off",
                 "param_min_on_s": "Minimum on",
                 "param_min_soc_now": "Never below",
@@ -2922,7 +2931,10 @@
                 "param_temp_top_entity": "Top probe",
                 "param_temp_bottom_entity": "Bottom probe",
                 "param_ua_w_per_k": "Heat loss",
-                "param_vacation_c": "Vacation temperature"
+                "param_vacation_c": "Vacation temperature",
+                "param_colder_k": "Colder than the setpoint, at most",
+                "param_warmer_k": "Warmer than the setpoint, at most",
+                "param_eco_k": "Energy saving below comfort"
               },
               "data_description": {
                 "param_allow_grid_charge": "Whether the battery may charge from the grid in cheap hours.",
@@ -2965,7 +2977,7 @@
                 "param_loss_coeff_w_per_k": "Advanced: watts lost per kelvin to the outside.",
                 "param_coast_tau_h": "Advanced: hours for the warmth above the outdoor temperature to fall by about two thirds when the heating is off.",
                 "param_max_a": "The most current the charger can deliver, in amps.",
-                "param_max_c": "The highest temperature when storing heat in cheap hours. Blank uses the room's usual.",
+                "param_max_c": "The highest temperature when storing heat in cheap hours. Blank uses the tank's usual.",
                 "param_max_charge_kw": "The battery's maximum charging power, in kW.",
                 "param_max_discharge_kw": "The battery's maximum discharging power, in kW.",
                 "param_max_soc": "Advanced: the most the battery is charged to; blank uses the chemistry's.",
@@ -2973,7 +2985,6 @@
                 "param_max_w": "Derived.",
                 "param_mechanical_thermostat": "The tank has its own thermostat that PowerPlan cannot set.",
                 "param_min_a": "Advanced: the lowest current the car keeps charging at. Below it the car ends the session.",
-                "param_min_c": "The floor PowerPlan never goes under, whatever the price. Blank uses the room's usual.",
                 "param_min_off_s": "Advanced: seconds a switch stays off at least.",
                 "param_min_on_s": "Advanced: seconds a switch stays on at least.",
                 "param_min_soc_now": "Under this the car charges at once whatever the price says.",
@@ -3013,7 +3024,10 @@
                 "param_temp_top_entity": "Advanced: a second sensor, near the top of the tank.",
                 "param_temp_bottom_entity": "Advanced: a third sensor, near the bottom of the tank.",
                 "param_ua_w_per_k": "Derived.",
-                "param_vacation_c": "Derived."
+                "param_vacation_c": "Derived.",
+                "param_colder_k": "How many degrees under the setpoint the room may fall; blank uses the room's usual.",
+                "param_warmer_k": "How many degrees over the setpoint PowerPlan may warm the room; blank uses the usual.",
+                "param_eco_k": "Advanced: how many degrees under comfort the thermostat's energy-saving setpoint sits."
               }
             }
           }
@@ -3086,7 +3100,6 @@
                 "param_max_w": "Maximum power",
                 "param_mechanical_thermostat": "Mechanical thermostat",
                 "param_min_a": "Minimum current",
-                "param_min_c": "Never below",
                 "param_min_off_s": "Minimum off",
                 "param_min_on_s": "Minimum on",
                 "param_min_soc_now": "Never below",
@@ -3126,7 +3139,10 @@
                 "param_temp_top_entity": "Top probe",
                 "param_temp_bottom_entity": "Bottom probe",
                 "param_ua_w_per_k": "Heat loss",
-                "param_vacation_c": "Vacation temperature"
+                "param_vacation_c": "Vacation temperature",
+                "param_colder_k": "Colder than the setpoint, at most",
+                "param_warmer_k": "Warmer than the setpoint, at most",
+                "param_eco_k": "Energy saving below comfort"
               },
               "data_description": {
                 "param_allow_grid_charge": "Whether the battery may charge from the grid in cheap hours.",
@@ -3169,7 +3185,7 @@
                 "param_loss_coeff_w_per_k": "Advanced: watts lost per kelvin to the outside.",
                 "param_coast_tau_h": "Advanced: hours for the warmth above the outdoor temperature to fall by about two thirds when the heating is off.",
                 "param_max_a": "The most current the charger can deliver, in amps.",
-                "param_max_c": "The highest temperature when storing heat in cheap hours. Blank uses the room's usual.",
+                "param_max_c": "The highest temperature when storing heat in cheap hours. Blank uses the tank's usual.",
                 "param_max_charge_kw": "The battery's maximum charging power, in kW.",
                 "param_max_discharge_kw": "The battery's maximum discharging power, in kW.",
                 "param_max_soc": "Advanced: the most the battery is charged to; blank uses the chemistry's.",
@@ -3177,7 +3193,6 @@
                 "param_max_w": "Derived.",
                 "param_mechanical_thermostat": "The tank has its own thermostat that PowerPlan cannot set.",
                 "param_min_a": "Advanced: the lowest current the car keeps charging at. Below it the car ends the session.",
-                "param_min_c": "The floor PowerPlan never goes under, whatever the price. Blank uses the room's usual.",
                 "param_min_off_s": "Advanced: seconds a switch stays off at least.",
                 "param_min_on_s": "Advanced: seconds a switch stays on at least.",
                 "param_min_soc_now": "Under this the car charges at once whatever the price says.",
@@ -3217,7 +3232,10 @@
                 "param_temp_top_entity": "Advanced: a second sensor, near the top of the tank.",
                 "param_temp_bottom_entity": "Advanced: a third sensor, near the bottom of the tank.",
                 "param_ua_w_per_k": "Derived.",
-                "param_vacation_c": "Derived."
+                "param_vacation_c": "Derived.",
+                "param_colder_k": "How many degrees under the setpoint the room may fall; blank uses the room's usual.",
+                "param_warmer_k": "How many degrees over the setpoint PowerPlan may warm the room; blank uses the usual.",
+                "param_eco_k": "Advanced: how many degrees under comfort the thermostat's energy-saving setpoint sits."
               }
             }
           }

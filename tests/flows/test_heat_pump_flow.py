@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 
 from custom_components.powerplan import entity_refs
 from custom_components.powerplan.const import LOAD_BINDINGS, SUBENTRY_LOAD
@@ -196,3 +196,38 @@ async def test_reconfigure_binds_a_power_meter_on_another_device(
     now = runtime.state.runtime.last_tick_at
     assert now is not None
     assert runtime.build.devices[sub.subentry_id].reads(now).value(Role.POWER) == 462.0
+
+
+@pytest.mark.inv("INV-55")
+async def test_73_plan_for_cooling_keeps_the_limits_distance_on_the_side_never_passed(
+    hass: HomeAssistant, site: MockConfigEntry, charger: FakeHouse
+) -> None:
+    """D4 §9 73: 4 K colder and a band warmer becomes a band colder and 4 K warmer, and back."""
+    result = await _add_heat_pump(hass, site, charger)
+    result = await _answer(hass, result, **{**result["data_schema"]({}), "name": "Heat pump"})
+    await hass.async_block_till_done()
+    sub = next(s for s in site.subentries.values() if s.subentry_type == SUBENTRY_LOAD)
+
+    for cooling, distances, limits in (
+        (True, (1.0, 4.0), (25.0, 20.0)),
+        (False, (4.0, 1.0), (17.0, 22.0)),
+    ):
+        result = dict(await site.start_subentry_reconfigure_flow(hass, sub.subentry_id))
+        result = await _answer(hass, result, **shown(result))
+        assert result["step_id"] == "questions", result
+        result = await _answer(hass, result, **{**result["data_schema"]({}), "cooling": cooling})
+        assert result["step_id"] == "reconfigure_review", result
+        await _answer(hass, result, **{**result["data_schema"]({}), "name": "Heat pump"})
+        await hass.async_block_till_done()
+        params = site.subentries[sub.subentry_id].data["params"]
+        assert (params["colder_k"], params["warmer_k"]) == distances
+        assert (params["floor_c"], params["max_c"]) == limits
+
+
+async def test_73_the_review_takes_no_distance_that_puts_a_limit_on_the_wrong_side(
+    hass: HomeAssistant, site: MockConfigEntry, charger: FakeHouse
+) -> None:
+    """A room at least 2 K warmer than its setpoint would be too cold for ever."""
+    result = await _add_heat_pump(hass, site, charger)
+    with pytest.raises(InvalidData):
+        await _answer(hass, result, name="Heat pump", advanced={"param_colder_k": -2.0})

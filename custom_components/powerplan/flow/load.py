@@ -75,6 +75,12 @@ from custom_components.powerplan.const import (
     priority_level,
 )
 from custom_components.powerplan.core.loads import Role
+from custom_components.powerplan.core.loads.limits import (
+    DISTANCES,
+    in_range,
+    resolved_in,
+    with_limits,
+)
 from custom_components.powerplan.core.loads.needs import Need, Tier
 from custom_components.powerplan.core.loads.questionnaire import (
     AnswerError,
@@ -148,7 +154,6 @@ _QUOTA_RANGE = (1.0, 24.0)
 #: when it is not under its own key, and the factor from the parameter to the
 #: question's unit (HUB-19: the derived value shown as a suggestion).
 _DERIVED_PARAM: dict[str, tuple[str, float]] = {
-    "min_c": ("floor_c", 1.0),
     "screed_depth_mm": ("screed_mm", 1.0),
     "power_w": ("nameplate_w", 1.0),
     "duration_min": ("duration_s", 1 / 60),
@@ -976,13 +981,18 @@ def _review_schema(
             )
         )
     hidden: dict[Any, Any] = {}
+    # What follows the comfort temperature is worked out from it: an edit would not stand (D-0879).
+    fixed = owned | resolved_in(given)
     for key, value in sorted(given.items()):
-        if key in owned:
+        if key in fixed:
             continue
         if isinstance(value, bool):
             hidden[vol.Optional(f"param_{key}", default=value)] = BooleanSelector()
         elif isinstance(value, int | float):
             shown, selector = _param_control(key, value)
+            if key in DISTANCES:
+                # A distance outside the question's range puts a limit on the wrong side.
+                selector = _number_selector(device_type.questionnaire.get(key))
             hidden[vol.Optional(f"param_{key}", default=shown)] = selector
     if hidden:
         fields[vol.Optional(SECTION_ADVANCED)] = advanced_section(hidden)
@@ -1920,7 +1930,9 @@ class LoadSubentryFlow(ConfigSubentryFlow):
         assert self._answers is not None
         assert self._derived is not None
         data = materialise(str(self._type), self._answers, self._derived)
-        data[LOAD_PARAMS] = {key: jsonable(value) for key, value in sorted(params.items())}
+        data[LOAD_PARAMS] = {
+            key: jsonable(value) for key, value in sorted(with_limits(params).items())
+        }
         stored = self._stored or {}
         data[LOAD_STRATEGY] = str(
             user_input.get("strategy") or stored.get(LOAD_STRATEGY) or self._derived.strategy
@@ -2050,6 +2062,11 @@ class LoadSubentryFlow(ConfigSubentryFlow):
             # What an entity owns is never re-derived: its value stands (amended INV-66).
             owned = ENTITY_SETTINGS.get(type_key, frozenset())
             params.update({key: stored_params[key] for key in owned if key in stored_params})
+            if stored_params.get("direction") != params.get("direction") and "colder_k" in params:
+                # Heating and cooling swap which side is never passed: each keeps its distance.
+                params["colder_k"], params["warmer_k"] = in_range(
+                    params["warmer_k"], params["colder_k"]
+                )
             manual = sorted({*manual, *(key for key in previous_manual if key in owned)})
             data = self._materialise(user_input, params, manual)
             data[LOAD_DERIVATION_VERSION_KEY] = fresh.derivation_version
@@ -2068,7 +2085,8 @@ class LoadSubentryFlow(ConfigSubentryFlow):
             )
         text = await Text.load(self.hass)
         owned = ENTITY_SETTINGS.get(type_key, frozenset())
-        diff = {key: change for key, change in diff.items() if key not in owned}
+        fixed = owned | resolved_in(fresh.params)
+        diff = {key: change for key, change in diff.items() if key not in fixed}
         diff_lines = [
             f"{param_label(text, key)}: {_value(text, type_key, key, old)} → "
             f"{_value(text, type_key, key, new)}"

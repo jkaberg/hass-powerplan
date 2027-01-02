@@ -14,9 +14,11 @@ entity and two `0.1 °C` numbers behind `number.set_value`.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 import pytest
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -25,9 +27,12 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.powerplan import runtime as runtime_module
 from custom_components.powerplan.const import CONF_ACTIVE, DOMAIN
 from custom_components.powerplan.core.loads import Role
 from custom_components.powerplan.core.loads.gate import Transport
+from custom_components.powerplan.core.loads.limits import with_limits
+from custom_components.powerplan.core.loads.targets import profile_from_params
 from custom_components.powerplan.providers.profiles import generic_climate
 from custom_components.powerplan.providers.profiles.base import (
     PROVISION_RETRY_S,
@@ -277,4 +282,39 @@ async def test_the_gate_spends_the_budget_and_reports_a_timeout(
 
     hass.services.async_register("number", "set_value", slow)
     assert await runtime.gate.async_provision("Bath", call, Transport.LOCAL, "t") == "timed out"
+    await runtime.stop("unload")
+
+
+@pytest.mark.inv("INV-64")
+async def test_73_the_hardware_floor_follows_the_setpoint_at_once(
+    hass: HomeAssistant, meter: FakeMeter, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D4 §9 73: a target adopted at 12 °C writes the minimum in the thermostat now, not in 900 s."""
+    thermostat = Ztrm(hass)
+    device = thermostat.install()
+    runtime = await start_site(hass, device)
+    assert thermostat.raw[FLOOR_MIN] == 210.0
+
+    params = with_limits(
+        {
+            **FLOOR_PARAMS,
+            "comfort_c": 12.0,
+            "colder_k": 2.0,
+            "warmer_k": 2.0,
+            "floor_min_limit_c": FLOOR_MIN_C,
+        }
+    )
+    load = floor_load(strategy="always", params=params, target=profile_from_params(params))
+    monkeypatch.setattr(runtime_module, "load_from_subentry", lambda *_a, **_k: load)
+    monkeypatch.setattr(runtime_module, "device_from_subentry", lambda *_a, **_k: device)
+    subentry = ConfigSubentry(
+        data=MappingProxyType({}),
+        subentry_id=LOAD_ID,
+        subentry_type="load",
+        title="Bath",
+        unique_id=None,
+    )
+    hass.config_entries.async_add_subentry(runtime.entry, subentry)
+    await runtime._update_load(subentry)
+    assert thermostat.raw[FLOOR_MIN] == 100.0
     await runtime.stop("unload")

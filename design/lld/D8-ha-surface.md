@@ -261,7 +261,8 @@ Single step each with members (entity/subentry multi-select filtered by type), p
 | `button.<load>_run_now` | button | control | on | appliance_cycle |
 | `time.<load>_ready_by` | time | control | on | appliance_cycle |
 | `number.<load>_comfort_c` | number °C | control | on (hidden when a schedule is bound) | thermal types |
-| `number.<load>_comfort_min_c`, `_max_c` | number | config | off | thermal |
+| `number.<load>_temp_min`, `_temp_max` | number | config | off | `water_heater` |
+| `number.<load>_colder_k`, `_warmer_k` | number, K | config | off | `floor_heating`, `heat_pump`, `radiator` (D-0879) |
 | `time.<load>_deadline` (+ per weekday in options) | time | control | on | ev, water_heater |
 | `number.<load>_target_soc`, `_min_soc_now`, `_kwh_to_add` | number | control | on / on / off | ev |
 | `number.<load>_hours_per_day` | number | control | on | generic_switch with cheapest_hours |
@@ -812,7 +813,7 @@ No entity_id, unique_id, history row or long-term statistic changes on either ed
 | `charge_min` | PowerPlan: lad alltid til minst / …: always charge to at least | number, %, slider | Konfigurasjon | on | 2 | `ev`, `battery` | always for the type | `number.<load>_min_soc_now` (ev), the battery's reserve SoC question (a level-3 answer today, becomes a level-1/2 split like the EV's: the *question* still sets the derived default, D-0417's materialise-then-own-it rule) |
 | `ready_by` | PowerPlan: ferdig til kl. / PowerPlan: ready by | time | Kontroller | on | 1 | `ev`, `water_heater`, `appliance_cycle` | the type has a deadline concept | `time.<load>_deadline` (ev, water heater) **and** `time.<load>_ready_by` (appliance_cycle) merge into this one entity (a genuine merge, spec's own naming otherwise implied two rows; the acceptance checklist's "no setting appears both as an entity and in the gear flow" reads the same either way) |
 | `next_legionella` | PowerPlan: neste legionellakjøring / …: next legionella cycle | sensor, timestamp | Sensorer | on | 1 | `water_heater` | always for the type | `sensor.<load>_next_legionella` - **kept**, unchanged in content (ENT-24, already translated by U.1), renamed with the prefix and re-homed |
-| `temp_min` / `temp_max` | PowerPlan: aldri kaldere enn / aldri varmere enn | number, °C | Konfigurasjon | off | 2 | `floor_heating`, `heat_pump`, `radiator`, `water_heater` | **only** if the hardware has no equivalent role bound (spec §3.3 - Heatit's `FLOOR_MIN`/`ECO_SETPOINT` roles, already mapped, D4 §5.9) | `number.<load>_comfort_min_c`/`_max_c` |
+| `temp_min` / `temp_max` | PowerPlan: aldri kaldere enn / aldri varmere enn | number, °C | Konfigurasjon | off | 2 | `water_heater`; the other three have `colder_k` / `warmer_k`, *Colder / Warmer than the setpoint, at most*, written to the subentry and not restored (D-0879, D4 §5.17) | **only** if the hardware has no equivalent role bound (spec §3.3 - Heatit's `FLOOR_MIN`/`ECO_SETPOINT` roles, already mapped, D4 §5.9) | `number.<load>_comfort_min_c`/`_max_c` |
 | `comfort` | PowerPlan-komfort / PowerPlan comfort | number, °C | Kontroller | on | 1 | `floor_heating`, `heat_pump`, `radiator`, `water_heater` | **only** if the type's kind is not `SETPOINT` on a writable device setpoint (spec §3.3 decision 3) - e.g. a `MODE`-kind Z-Wave thermostat with no numeric setpoint role, or a `SWITCH`-kind tank | `number.<load>_comfort_c` |
 | `granted_power`, `reserved_power`, `planned_energy`, `energy_month` | PowerPlan: tildelt effekt / reservert effekt / planlagt energi / energi denne måneden | sensor | Diagnostikk | off | 2 | all eight | always | `sensor.<load>_granted`, `_reserved`, `_plan` (the kWh half), `_energy` - **`_energy` itself is kept as a separate entity** (Energy-dashboard compatible, `device_class: energy`, D8 §5.5); `energy_month` is new, the month-to-date figure `_energy`'s lifetime counter does not give |
 | `measured_power` | PowerPlan: målt effekt | sensor | Diagnostikk | off | 2 | all eight | not created if the hardware has its own power sensor (spec §3.3) | `sensor.<load>_measured` |
@@ -856,7 +857,7 @@ Attributes: `next_start`/`until` from `Plan.slots` (the same data `sensor.<load>
 | min SoC now / always charge to at least | 2 | `charge_min` |
 | deadline / ready by | 1 | `ready_by` |
 | comfort °C | 1 | `comfort` (only where no device setpoint owns it) |
-| comfort min/max °C (temp_min/temp_max) | 2 | `temp_min`/`temp_max` (only where no device role owns it) |
+| comfort min/max °C (temp_min/temp_max) | 2 | `temp_min`/`temp_max` on a tank; `colder_k`/`warmer_k` on a floor, a heat pump and a radiator (D-0879) |
 | room, floor covering, heating type, area, sensor placement (floor_heating) | 3 | gear flow, read-only in the reconfigure summary once answered |
 | battery size, charger maximum, phases, car SoC sensor role (ev) | 3 | gear flow |
 | tank size, element kW, people, control kind, anti-legionella program (water_heater) | 3 | gear flow |
@@ -869,7 +870,7 @@ Attributes: `next_start`/`until` from `Plan.slots` (the same data `sensor.<load>
 | device roles (bindings) | 3 | gear flow (match step) |
 | group/zone/circuit membership | 3 | gear flow (unchanged - these are the *group/zone/circuit* flows' own settings, D6 §6, not a load setting; unaffected by this change) |
 
-The gear flow's reconfigure review reads level 1–2 values back **without offering to edit them** - spec §4.1's "Styres fra enhetssiden: Strategi = … · Prioritet = …" line - and "Bruk de re-utledede verdiene" never writes to `control`, `strategy`, `priority`, `follow_presence`, `run_now_max`, `hours_per_day`, `charge_target`, `charge_min`, `ready_by`, `comfort`, `temp_min`/`temp_max` (INV-66, HLD §6.4). The add flow keeps asking comfort/temp/follow_presence/priority/strategy as **starting values** (spec §4.1's "the add flow still asks for them"), materialised straight into their entities at subentry creation rather than into the subentry's own `derived` bag - the one place level 1–2 values are written by `derive()`, ever.
+The gear flow's reconfigure review reads level 1–2 values back **without offering to edit them** - spec §4.1's "Styres fra enhetssiden: Strategi = … · Prioritet = …" line - and "Bruk de re-utledede verdiene" never writes to `control`, `strategy`, `priority`, `follow_presence`, `run_now_max`, `hours_per_day`, `charge_target`, `charge_min`, `ready_by`, `comfort`, `temp_min`/`temp_max`, `colder_k`/`warmer_k` (INV-66, HLD §6.4). The add flow keeps asking comfort/temp/follow_presence/priority/strategy as **starting values** (spec §4.1's "the add flow still asks for them"), materialised straight into their entities at subentry creation rather than into the subentry's own `derived` bag - the one place level 1–2 values are written by `derive()`, ever.
 
 **The gear flow's changes.**
 

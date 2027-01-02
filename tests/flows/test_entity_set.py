@@ -152,8 +152,8 @@ EXPECTED: dict[str, dict[str, tuple[EntityCategory | None, bool]]] = {
         "strategy": (CONFIG, True),
         "follow_presence": (CONFIG, True),
         "night_setback": (CONFIG, True),
-        "temp_min": (CONFIG, False),
-        "temp_max": (CONFIG, False),
+        "colder_k": (CONFIG, False),
+        "warmer_k": (CONFIG, False),
     },
     # A heat pump modulates: no nameplate to learn (D10 §9 9).
     "heat_pump": {
@@ -163,8 +163,8 @@ EXPECTED: dict[str, dict[str, tuple[EntityCategory | None, bool]]] = {
         "strategy": (CONFIG, True),
         "follow_presence": (CONFIG, True),
         "night_setback": (CONFIG, True),
-        "temp_min": (CONFIG, False),
-        "temp_max": (CONFIG, False),
+        "colder_k": (CONFIG, False),
+        "warmer_k": (CONFIG, False),
     },
 }
 
@@ -187,6 +187,38 @@ async def test_every_type_gets_its_set_small_and_by_level(
         assert got == EXPECTED[type_key], type_key
         shown = [key for key, (category, enabled) in got.items() if category is None and enabled]
         assert 3 <= len(shown) <= 6, (type_key, shown)
+
+
+async def test_73_a_distance_is_the_appliances_own_and_moves_its_limits(
+    hass: HomeAssistant, site: MockConfigEntry, charger: FakeHouse
+) -> None:
+    """D4 §9 73: the number writes the subentry, the limits with it, and the gear flow keeps it."""
+    load_id = await _named(hass, site, await _add_heat_pump(hass, site, charger), "Pump")
+    runtime = site.runtime_data
+    row = _rows(hass, site, load_id)["colder_k"]
+    er.async_get(hass).async_update_entity(row.entity_id, disabled_by=None)
+    await hass.config_entries.async_reload(site.entry_id)
+    await hass.async_block_till_done()
+    runtime = site.runtime_data
+    comfort = runtime.load_param(load_id, "comfort_c")
+    assert float(hass.states.get(row.entity_id).state) == 4.0
+    ticks, plans = runtime.ticks, runtime.plans
+
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": row.entity_id, "value": 2.0}, blocking=True
+    )
+    await hass.async_block_till_done()
+
+    data = site.subentries[load_id].data
+    assert data["params"]["colder_k"] == 2.0
+    assert data["params"]["floor_c"] == comfort - 2.0
+    assert "colder_k" in data["manual_overrides"]
+    load = next(load for load in runtime.engine.loads if load.load_id == load_id)
+    assert load.config.target.floor == comfort - 2.0
+    assert load.store.min_level() == comfort - 2.0
+    assert float(hass.states.get(row.entity_id).state) == 2.0
+    assert runtime.ticks > ticks
+    assert runtime.plans > plans, "the plan coasts to the new limit now, not next quarter"
 
 
 async def test_56_the_resume_button_forgets_a_car_that_did_not_resume(

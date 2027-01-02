@@ -155,6 +155,6 @@ def test_65_the_bedroom_floor_is_the_whos_18(answers: dict[str, object], expecte
 )
 def test_65_the_coverings_maxima(room: str, covering: str, expected: float) -> None:
     """EN 1264: room + 9 K in a bathroom, 29 °C elsewhere; floating floors 27 °C."""
-    assert _derive("floor_heating", {"room": room, "covering": covering})["max_c"] == (
+    assert _derive("floor_heating", {"room": room, "covering": covering})["cover_max_c"] == (
         pytest.approx(expected)
     )

@@ -491,7 +491,7 @@ target(t, presence):
     base = schedule.target_at(t) or comfort_default
     if follow_presence: away → base − away_delta (heating) / + (cooling); vacation → vacation_level or floor + 1
     if night_setback and t in night: base − night_delta (heating) / + (cooling)       # D-0772; the night's end is a step-up
-    return clamp(base, floor, ceiling)                      # floor and ceiling never move
+    return clamp(base, floor, ceiling)                      # neither moves with the hour or presence; §5.17 sets them
 deadlines(from, until): every schedule step-up (t, new_target) + every arrival (calendar event start, base target) → D5 turns each into a deadline_fill sub-plan
 ```
 The comfort **floor** is the only thing `comfort_violated` compares against; it is never a function of time or presence.
@@ -929,7 +929,7 @@ A heat pump is any climate entity plus numbers the user supplies: **rated electr
 
 **Cooling (D-0642).** In heating, `HeatPumpType.comfort` reports `violated` below the floor and `deficit = target − level`, and the `RoomStore` the type builds banks upwards; `heat_capacitor` already banks downwards for a `cool` store (D5 §9 8). Cooling mirrors it: with the climate entity's `hvac_mode` `cool` (a `generic_climate` match with `direction "both"`), the profile's direction is `cool`; `violated` is above the ceiling; the deficit is `level − target`; the store's direction is `cool`, so a bank writes the setpoint **down** within the band (INV-29's `comfort ± band`, INV-56's store limit a minimum) and a shed writes it **up**; the reservation and the expected draw are the same COP arithmetic on cooling demand. The `us_demand` house runs it.
 
-*(D-0643.)* The direction is **a setting of the appliance**, not read live from `hvac_mode`: the questionnaire asks *Plan for cooling* only of a unit whose match offers `cool` (`Question.needs`), and the household switches it at the season's change as it switches the unit. The answer flips the derivation - `floor_c` is comfort **+** 4 K (the warm limit), `max_c` is comfort − band (the bank's end), `vacation_c` a kelvin under the limit - and sets `params.direction = "cool"`, which the profile (`TargetProfile.direction`), the room store (`direction`, its ends swapped) and the kind (`SetpointCfg.cooling`) read. The kind rests at `min(shed_setpoint, ceiling)`, calls a setpoint under it "on", and holds a move **down** within a restore's dwell. The expected draw is the cooling demand, `loss × (outdoor − target)`, through the same COP curve (§6.4's heating curve, a known overestimate of a cooling COP in heat; the simulator uses its own). `tests/sim/heatpump.py` has a cooling mode anchored on EN 14511's 35 °C point.
+*(D-0643.)* The direction is **a setting of the appliance**, not read live from `hvac_mode`: the questionnaire asks *Plan for cooling* only of a unit whose match offers `cool` (`Question.needs`), and the household switches it at the season's change as it switches the unit. The answer flips the derivation - `floor_c` is comfort **+** `warmer_k`, 4 K (the warm limit, §5.17), `max_c` is comfort − band (the bank's end), `vacation_c` a kelvin under the limit - and sets `params.direction = "cool"`, which the profile (`TargetProfile.direction`), the room store (`direction`, its ends swapped) and the kind (`SetpointCfg.cooling`) read. The kind rests at `min(shed_setpoint, ceiling)`, calls a setpoint under it "on", and holds a move **down** within a restore's dwell. The expected draw is the cooling demand, `loss × (outdoor − target)`, through the same COP curve (§6.4's heating curve, a known overestimate of a cooling COP in heat; the simulator uses its own). `tests/sim/heatpump.py` has a cooling mode anchored on EN 14511's 35 °C point.
 
 ### 5.15 Hydronic (water-borne) floor heating - design sketch, v1.x
 
@@ -949,6 +949,36 @@ Common in the Nordics: an air-to-water or ground-source heat pump feeds a manifo
 | **controlled circuit, times unpublished** | HU (vezérelt) | `switched = "unknown"` | not plannable: the load is `delegated`-like for planning - its nameplate reserved while the relay is closed, nothing written - and accounted on its meter; the flow says so |
 
 A `delegated` §14a device whose DSO dims it keeps `ExternalLimit` (§6.4 of the HLD); the tariff binding is independent of it.
+
+### 5.17 Limits as distances from the setpoint *(D-0879, issue #42)*
+
+A `floor_heating`, `radiator` or `heat_pump` stores `colder_k` and `warmer_k`: how far under and over the household's comfort target the room may be. `core/loads/limits.py` works every temperature out of them. A tank keeps fixed limits: its minimum is hygiene, not comfort.
+
+```
+base   = clamp(comfort_c, 5 °C, cover_max_c)                 # over the covering counts as the covering's maximum
+heat:  floor_c = max(5, base − colder_k)      max_c = min(base + min(warmer_k, band_k), cover_max_c)
+cool:  floor_c = base + warmer_k              max_c = max(5, base − min(colder_k, band_k))
+shed_setpoint_c = floor_min_limit_c = floor_c    vacation_c = floor_c ± 1    eco_setpoint_c = max(floor_c, min(comfort_c, max_c) − eco_k)
+```
+
+| rule | why |
+|---|---|
+| `with_limits(params)` runs where `comfort_c` can move: `derive()`, the flow's save, `load_from_subentry`, the engine's knob merge, the provisions, the adopted dial | one function, so no reader keeps an old limit |
+| the engine rebuilds the kind and the store on the tick the target moves, and keeps the load's gate | the kind holds `device_min` and `device_max`: the old one wrote 22 °C back over the household's 12 |
+| `warmer_k` and `colder_k` are the room's words, not "bank" and "floor" | they stay true with cooling. Switching *Plan for cooling* swaps the two, so the side never passed keeps its distance |
+| the thermostat's own floor minimum and eco setpoint are provisioned when the limits move, not at the next 900 s | the hardware would hold the old minimum (INV-64). A load not under control is not written (INV-26), so its thermostat keeps the last one |
+| `cover_max_c` is the covering's table value, stored on its own | `max_c` could be the household's own answer, which is no property of the floor |
+| only the bank side is held to the heat pump's band | INV-29 bounds what PowerPlan sets, not where the comfort limit is |
+
+| type | `colder_k` | `warmer_k` | range |
+|---|---|---|---|
+| `floor_heating` | the room's comfort − floor in §6.1: 3, hall and other 2, bedroom 1 | 2 | 1–20 / 0–10 |
+| `radiator` | as above | 2 (`BANK_ABOVE_COMFORT_K`) | 1–20 / 0–2 |
+| `heat_pump` | 4, cooling: the band | the band, cooling: 4 | 1–20 / 0–10 |
+
+**What it costs.** There is no longer a "never under 18 °C" that holds whatever the setpoint. And a setpoint raised by more than `colder_k` puts the room under its new floor at once, so the load is served as a comfort violator, past the capacity ceiling if need be (HLD §3): a living room at 20 °C set to 24 has its floor at 21. A fixed floor did this only when the room was under it.
+
+**Migration, config entry minor version 10.** A limit becomes the distance it has from the comfort target now. Two do not: a limit that was already derived as a distance (a radiator's maximum, both of a heat pump's) keeps the default unless the household set another, and a comfort target outside its own limits - a thermostat on Away - gives the defaults. The values of `number.<load>_comfort`, `_temp_min` and `_temp_max` lived in the restore state only and are read before the latter two leave the registry.
 
 ---
 
@@ -976,7 +1006,7 @@ These labels replace today's type vocabulary, where `appliance_cycle` is "Appara
 | the LED (review §10) | two §5.9 rules: `generic_switch` claims a `light` only when the device also has a power sensor, and no profile takes an entity whose `entity_category` is config or diagnostic for a control role - a network device's LED or PoE switch is configuration, not a load. `EntityView` gains `entity_category` from the registry | an on/off `light` is a relay (`generic_switch.py:83-88`) at 0.40 (`:58`) with or without a power sensor; `EntityView` has no category (`providers/profiles/base.py:216-228`) |
 | roles | required roles shown, optional ones under Avansert with a one-line reason (LOAD-6); role labels translated (LOAD-1: 32 `role_*` labels are English in nb); pickers filtered by device class, unit and state class (CTL-10) | every role in one list with an unfiltered `EntitySelector` (`flow/load.py:558-574`) |
 | single-option fields | not shown: Profil with one match, phases on a single-phase site (CTL-14) | `flow/load.py:549-556` |
-| temperatures | a slider over the type's own question range (the tables below), for the flow and for the knobs `number.<load>_comfort_c`/`_min_c`/`_max_c`, which today are one 5–80 °C box for every type (`load_entities.py:240-270, 319`); `min ≤ comfort ≤ max` checked in `Questionnaire.validate`, which checks no pair today (`core/loads/questionnaire.py:208-240`) (CTL-5, CTL-16) | the flow already slides °C (`flow/load.py:185`) |
+| temperatures | a slider over the type's own question range (the tables below), for the flow and for the knobs `number.<load>_comfort_c` and a tank's `_min_c`/`_max_c` (a room's are distances since D-0879, §5.17), which today are one 5–80 °C box for every type (`load_entities.py:240-270, 319`); `min ≤ comfort ≤ max` checked in `Questionnaire.validate`, which checks no pair today (`core/loads/questionnaire.py:208-240`) (CTL-5, CTL-16) | the flow already slides °C (`flow/load.py:185`) |
 | hours per day, SoC limits | sliders, flow and knobs (CTL-2, CTL-4) | `h` renders a box (`flow/load.py:105`); knobs are boxes |
 | durations | `duration` without seconds - every `*_s` default in these tables is a whole minute - stored in seconds (CTL-8) | boxes in seconds |
 | ready-by, departures | half-hour selects in the flow (CTL-7); `time.<load>_ready_by`/`_deadline` stay `time` entities (INV-50) | `TimeSelector` (`flow/load.py:199-200, 249`) |
@@ -1015,12 +1045,12 @@ D6's ladder is not counted: it must be free to protect the ceiling (INV-1).
 | Question | Options (default) | Drives | Source of the default |
 |---|---|---|---|
 | Room | bathroom · living · kitchen · hall · bedroom · other (HA area) | comfort 24/22/22/21/19 °C; floor 21/19/19/19/18; priority 30 (bathroom 32); `substitutable = room ≠ bathroom` | effektstyring config (measured comfort in the reference house); bathrooms warm by intent; the bedroom floor is WHO's 18 °C cold-season minimum and EN 16798-1's lowest bedroom class (D-0775) |
-| Floor covering | tile/stone · wood/parquet · laminate · vinyl · carpet | `max_c` tile 30 in a bathroom and 29 elsewhere / **27** / 27 / 27 / 27; comfort range hint | EN 1264: 29 °C in occupied zones, room + 9 K in bathrooms; wood and laminate 27 °C ([Boen 2025](https://boen.com/media/bo1ctauh/bo_leggeanvisning_2-lags-parkett_n-f_no_2025.pdf)); nothing supports 28 °C for vinyl or carpet, so they take the wood limit (D-0775) |
+| Floor covering | tile/stone · wood/parquet · laminate · vinyl · carpet | `cover_max_c` tile 30 in a bathroom and 29 elsewhere / **27** / 27 / 27 / 27; comfort range hint | EN 1264: 29 °C in occupied zones, room + 9 K in bathrooms; wood and laminate 27 °C ([Boen 2025](https://boen.com/media/bo1ctauh/bo_leggeanvisning_2-lags-parkett_n-f_no_2025.pdf)); nothing supports 28 °C for vinyl or carpet, so they take the wood limit (D-0775) |
 | Heating type | cable in screed · foil/mat under covering · water-borne · don't know (= cable) | store `SlabStore(screed 40 mm)` / `RoomStore(thin)` / hydronic (setpoint only, `nameplate_w = 0`, links to a heat source - §5.15, v1.x); strategy `heat_capacitor` for all three (the foil was `best_save` until D-0728; `best_save` is still offered, D-0738); `bank_k` 1.0 on a SETPOINT thermostat, 0 on a MODE one, whose comfort option is its own setpoint; W/m² 80 / 120 under tile, 60 under a floating floor (wood, laminate, vinyl, carpet; D-0740) / - | typical electric cable 60–100 W/m², mats 100–150 W/m² (manufacturer ranges); foil for parquet and laminate is sold at 60 W/m² (Onninen), and the reference house's three foils under laminate drew 39–57 W/m² of the answered area |
 | Area | m² | nameplate = W/m² × area until measured (p95 of power when heating); kWh/K | slab physics (ρ 2200, cp 0.9) |
 | Sensor | floor · air · both (read from `sensor_mode` where the device exposes it) | what comfort refers to; floor mode ⇒ `TEMP_FLOOR` role | Heatit F/A/A2F modes |
-| Comfort / min / max °C | sliders pre-filled from the above | target profile constant, floor, ceiling | - |
-| *Advanced* | screed depth, loss coefficient, coast time constant `coast_tau_h` (cable in screed and water-borne 60 h, measured on the reference house's three loops that coasted in October, D-0730; foil 10 h, an estimate no house has checked yet, and a foil's fit is bounded by its sensor, [5, 500] h on an air sensor, which coasts on the building's mass, and [0.3, 6] h on a floor sensor, D-0740, D-0778; measured at setup wins, D-0731), swing K (1.0 bathroom / 1.5 others), min on/off (900 s, the mode's reversal dwell too, §5.5), command interval (1 200 s, D-0818), eco setpoint (= comfort − 2; on `heat_capacitor` the device gets `max(comfort − coast_k, floor)` instead, D-0763), floor min limit | store, kind, provisions | effektstyring |
+| Comfort °C, colder / warmer K | sliders pre-filled from the above: the room's comfort − floor, and 2 K | target profile constant; floor and ceiling through §5.17 | D-0879 |
+| *Advanced* | screed depth, loss coefficient, coast time constant `coast_tau_h` (cable in screed and water-borne 60 h, measured on the reference house's three loops that coasted in October, D-0730; foil 10 h, an estimate no house has checked yet, and a foil's fit is bounded by its sensor, [5, 500] h on an air sensor, which coasts on the building's mass, and [0.3, 6] h on a floor sensor, D-0740, D-0778; measured at setup wins, D-0731), swing K (1.0 bathroom / 1.5 others), min on/off (900 s, the mode's reversal dwell too, §5.5), command interval (1 200 s, D-0818), eco setpoint (= comfort − `eco_k`, 2 K, never under the floor; on `heat_capacitor` the device gets `max(comfort − coast_k, floor)` instead, D-0763), floor min limit | store, kind, provisions | effektstyring |
 
 Review: "A heavy slab under wood in a bathroom. powerplan charges it at night, lets it coast through the morning, never above 27 °C, never substituted by the heat pump."
 
@@ -1075,11 +1105,11 @@ and the only one a plan may stop outright. The golden answers are
 | Building | before 1980 · 1980–2000 · 2000–2010 · after 2010 | heat loss 1.6 / 1.0 / 0.7 / 0.5 W/m²K → `heat_loss_w_per_k` | typical envelope values by period |
 | Rated power | kW (device or 3) - **asked, always**; powerplan computes forward from it | forecast ceiling, expected draw = demand / COP capped at rated | nameplate |
 | Comfort | °C (21) | target profile | - |
-| *Advanced* | band ±1 K (max 2, rejected not clipped), min setpoint interval 900 s, dwell 1800 s, preheat off (on: each hour decides by the price against the COP it loses, D-0773), preheat max outdoor (none; an optional cap, an empty answer is none), never-switch entities, outdoor/outlet sensors | kind, INV-29; `heat_capacitor`'s `bank_k` = band (D-0728), `coast_k` = the band or 0.5 K, whichever is less (D-0819) | effektstyring; the 5 °C cap had no source and allowed the frost band (D-0773) |
+| *Advanced* | band ±1 K (max 2, rejected not clipped), colder / warmer K (4 and the band, §5.17), min setpoint interval 900 s, dwell 1800 s, preheat off (on: each hour decides by the price against the COP it loses, D-0773), preheat max outdoor (none; an optional cap, an empty answer is none), never-switch entities, outdoor/outlet sensors | kind, INV-29; `heat_capacitor`'s `bank_k` = band (D-0728), `coast_k` = the band or 0.5 K, whichever is less (D-0819) | effektstyring; the 5 °C cap had no source and allowed the frost band (D-0773) |
 
 ### 6.5 `radiator`
 
-Type (oil-filled · panel · convector · towel rail) → nameplate default 1000/800/1200/500 W (measured wins) and `RoomStore` mass hint; room type → comfort default; control (plug → SWITCH, thermostat entity → SETPOINT); group `radiators`; strategy `heat_capacitor` (`min_saving` 0.10, `bank_k` 0 on a plug, whose own dial regulates, else `BANK_ABOVE_COMFORT_K` 2.0 per D-0206; until D-0728 it was `best_save` with a `threshold_pct` nothing read, D-0729; `best_save` is still offered, D-0738).
+Type (oil-filled · panel · convector · towel rail) → nameplate default 1000/800/1200/500 W (measured wins) and `RoomStore` mass hint; room type → comfort default and `colder_k`; `warmer_k` 2, at most 2 (§5.17); control (plug → SWITCH, thermostat entity → SETPOINT); group `radiators`; strategy `heat_capacitor` (`min_saving` 0.10, `bank_k` 0 on a plug, whose own dial regulates, else `BANK_ABOVE_COMFORT_K` 2.0 per D-0206; until D-0728 it was `best_save` with a `threshold_pct` nothing read, D-0729; `best_save` is still offered, D-0738).
 
 ### 6.6 `battery` (type built with the D4 types; strategies in phase 5)
 
@@ -1206,7 +1236,7 @@ Every write logs `load, role, old → new, reason, stage` at INFO (INV-29's last
 62. Measured, not asked (D-0752): a `generic_switch` with 14 days of power and switch history gets `power_w` (p95) and `hours_per_day` (the median) as derived defaults with `source: measured`, and the questionnaire skips both; with 3 days its `hours_per_day` fit misses its gate, the question is asked, and the review names why; an `appliance_cycle` with four runs in its power history gets `energy_kwh` and `duration_min` as their medians; an `ev` whose L2 and L3 carried current in every session derives three phases, one whose L2 carried it in one session of five derives none and asks; a thermostat that held 22.0 °C for 70 % of 14 days derives `comfort_c` 22.0, one with a powerplan write record derives nothing. `tests/flows/test_62_measured_not_asked.py`.
 63. `needs_review` (D-0753): a subentry stored before D-0753 (no `source`, no `declined`) on a Z-TRM whose `FLOOR_MIN` now binds raises `needs_review_<load>` once, naming the floor minimum; picking it in reconfigure clears the repair and the next provisioning run writes it; declining it clears the repair for good; a `picked` binding survives a device registry update that would detect another entity. `tests/flows/test_63_needs_review.py`.
 64. Lowering comfort is opt-in (D-0772): a new `floor_heating`, `radiator`, `heat_pump` or `water_heater` has `follow_presence` off, and the three heating types `night_setback` off. With `night_setback` on and quiet hours 22:00–07:00, a 22 °C target reads 21 °C from 22:00 to 07:00, never under the floor, and `deadlines` holds a step-up at 07:00. A subentry stored with `follow_presence` on keeps it through *Re-derive* (INV-66).
-65. Comfort and floor defaults (D-0775): a bedroom's floor is 18 °C; a floor's `max_c` is 30 °C for tile in a bathroom, 29 °C for tile elsewhere, 27 °C for wood, laminate, vinyl and carpet.
+65. Comfort and floor defaults (D-0775): a bedroom's floor is 18 °C; a floor's `cover_max_c` is 30 °C for tile in a bathroom, 29 °C for tile elsewhere, 27 °C for wood, laminate, vinyl and carpet.
 66. The heat pump's curve (D-0773, D-0825): air-to-water under floor heating gives COP 2.58 at −7 °C, 3.51 at +2 and 4.39 at +7 (0.35 × Carnot at a 34.75, 32.5 and 31.25 °C supply); on radiators 2.03, 2.64 and 3.19, the supply capped at 55 °C; the answer decides which, radiators when nothing is said, and no other pump type reads it; the curve is shown and editable; a stored pump keeps the curve it was built with (INV-66); `preheat` is off and `preheat_max_outdoor_c` empty for a new heat pump; ground-source has no defrost.
 67. The battery's wear (D-0769): an LFP battery on a NOK site gets `wear_cost` 0.46 (0.04 EUR at 11.5) and `max_soc` 100 %; NMC gets 0.10 EUR and 90 %; a typed value stays.
 68. Does it resume (D-0776): a pause, then a resume with no draw within 120 s while connected and not done, sets `resumes = no` with the date in the reason; a draw sets `yes`; the latch survives a restart; only the household's button clears `no`.
@@ -1214,6 +1244,8 @@ Every write logs `load, role, old → new, reason, stage` at INFO (INV-29's last
 70. Switching budgets (D-0777): the constants per type are 24 starts a day for a relay or element, one setpoint change an hour for a heat pump, 4 pauses a session for an EV.
 71. Setpoint steps (D-0818): a `SETPOINT` kind writes the plan's delta in whole steps of the device's own, from the target (`test_71_setpoint_steps.py`); a load built from a subentry takes the `target_temp_step` its entity declares, in powerplan's unit, else 0.5 K (`tests/runtime/test_setpoint_step.py`); a heat pump's derived `coast_k` is the band or 0.5 K, whichever is less (D-0819, `test_52_bank_by_the_lever.py`).
 72. A calibrated loss (BO.8, D-0856): a floor store built from a calibrated 0.96 W/K and its τ holds twelve hours for 0.144 kWh where the table's 30 W/K says 4.5, and coasts more than ten times as long (`test_72_calibrated_store.py`).
+73. Limits as distances (§5.17, D-0879): 2 and 2 give 23/27 at 25 °C, 18/22 at 20, 10/14 at 12; never under 5 °C nor over the covering, a setpoint over it counted as the covering's; cooling turns the sides, and switching it swaps them; presence and the night leave them (INV-55); a tank's stay fixed (`test_73_relative_limits.py`, `tests/flows/test_heat_pump_flow.py`). Through the runtime, a dial turned from 24 to 12 °C gets no write outside 10–14 (`tests/runtime/test_relative_limits.py`), and the thermostat's own minimum follows at once (`tests/runtime/test_61_provisioning.py`).
+74. Migration to minor 10 (D-0879): 21/27 round 23 becomes 2 and 4; a comfort target of 12 gets the room's defaults; a number's restored value counts unless it is disabled; the two old entities leave; a second run changes nothing (`tests/surface/test_relative_limits_migration.py`).
 
 ---
 
@@ -1234,6 +1266,12 @@ Every write logs `load, role, old → new, reason, stage` at INFO (INV-29's last
 ---
 
 ## 11. Alternatives considered (steelmanned)
+
+**Distances as an option next to the fixed limits (issue #42's first proposal).** *For:* nobody's setup changes, no automation breaks, and a household that wants "never under 18" keeps it. *Against:* two ways to say one thing, a rule for which wins, and every reader of a limit has to know both. The fixed pair is wrong whenever the setpoint moves for a reason, and a heating mode moves it daily. **Decision:** replace them (D-0879).
+
+**Keep a fixed "never under" as a guard under the distances.** *For:* it is the one thing the change takes away, and a slip on the dial can no longer cool a room. *Against:* it is the Away bug again: a guard at 18 holds the cabin at 18. The 5 °C guard covers the pipes, and the setpoint is the household's own. **Decision:** 5 °C only.
+
+**Count a room as violated only once it has been warm since the setpoint was raised.** *For:* a raised setpoint would heat inside the capacity target, not past it. *Against:* it needs a latch in the load's state and changes what HLD §3 calls a violated floor, which is the owner's to decide. **Decision:** not in this change; §5.17 states the cost.
 
 **Wait for the daily fits instead of measuring in the flow.** *For:* D10 already fits every one of these values from 60 days, in the planning loop, with a quality gate; measuring in the flow duplicates the reads and makes setup slower. *Against:* for the first day, and until a gate passes, the load plans on a table value the house could have corrected at once. The bathroom's 0.28 K/h and the hall's 0.29 K/h were in the recorder before PowerPlan was installed. The flow reuses the same helper and fits, so nothing is written twice. **Decision:** measure at setup, refine daily (D-0731).
 

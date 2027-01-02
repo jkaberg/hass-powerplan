@@ -72,9 +72,11 @@ Where your grid company bills no capacity step, **Target this hour** and **Capac
 | `button.<appliance>_the_car_resumes_after_a_pause` | The car resumes after a pause | – | Configuration | Car charger |
 | `number.<appliance>_always_charge_to_at_least` | Always charge to at least | % | Configuration | Car charger |
 | `number.<appliance>_charge_to` | Charge to | % | shown | Car charger |
-| `number.<appliance>_never_colder_than` | Never colder than | °C | Configuration, off by default | Floor heating, Heat pump, Panel heater, Water heater |
-| `number.<appliance>_never_warmer_than` | Never warmer than | °C | Configuration, off by default | Floor heating, Heat pump, Panel heater, Water heater |
+| `number.<appliance>_colder_than_the_setpoint_at_most` | Colder than the setpoint, at most | K | Configuration, off by default | Floor heating, Heat pump, Panel heater |
+| `number.<appliance>_never_colder_than` | Never colder than | °C | Configuration, off by default | Water heater |
+| `number.<appliance>_never_warmer_than` | Never warmer than | °C | Configuration, off by default | Water heater |
 | `number.<appliance>_run_now_for_at_most` | Run now for at most | h | Configuration | Car charger, Something else on a switch, Water heater |
+| `number.<appliance>_warmer_than_the_setpoint_at_most` | Warmer than the setpoint, at most | K | Configuration, off by default | Floor heating, Heat pump, Panel heater |
 | `select.<appliance>_control` | Control | – | shown | all |
 | `select.<appliance>_priority` | Priority | – | Configuration | all |
 | `select.<appliance>_strategy` | Strategy | – | Configuration | Car charger, Floor heating, Heat pump, Panel heater, Water heater |

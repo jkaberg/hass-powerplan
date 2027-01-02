@@ -26,10 +26,10 @@ from ..base import Load, LoadConfig, LoadCtx, LoadState, gate_config
 from ..kinds.base import ControlKind, KindCtx, Role
 from ..kinds.mode import ModeCfg, ModeKind
 from ..kinds.setpoint import DEFAULT_STEP_K, Setpoint, SetpointCfg
+from ..limits import COLDER_MAX_K, COLDER_MIN_K, WARMER_MAX_K, limits_of, with_limits
 from ..needs import Need, Tier, need
 from ..questionnaire import (
     Answers,
-    Bounds,
     Derived,
     Option,
     QCtx,
@@ -60,7 +60,7 @@ __all__ = [
 
 #: Bumped whenever a table below changes. A materialised load keeps the version
 #: it was derived with, and nothing recomputes behind the user's back (INV-66).
-DERIVATION_VERSION: Final = 6
+DERIVATION_VERSION: Final = 7
 
 #: How far ahead a loop looks for its next step-up; D5 plans the rest (§5.8).
 _DEADLINE_HORIZON: Final = timedelta(hours=24)
@@ -73,6 +73,11 @@ class RoomDefaults:
     comfort_c: float
     floor_c: float
     priority: int
+
+    @property
+    def colder_k(self) -> float:
+        """How far under its comfort the room may fall."""
+        return self.comfort_c - self.floor_c
 
 
 #: Measured comfort in the reference house; bathrooms are warm by intent and are
@@ -100,6 +105,13 @@ COVERING_MAX_C: Mapping[str, float] = {
 
 #: Tile in a bathroom: EN 1264 allows room temperature + 9 K there (D-0775).
 BATHROOM_TILE_MAX_C: Final = 30.0
+
+#: How far over the setpoint a floor may be warmed, unless the household says otherwise.
+#: The plan's own `bank_k` of 1 K stays inside it (D-0879).
+WARMER_K: Final = 2.0
+
+#: How far under comfort the thermostat's energy-saving setpoint sits (D4 §6.1).
+ECO_BELOW_COMFORT_K: Final = 2.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,22 +226,22 @@ QUESTIONNAIRE = Questionnaire(
             help_key="floor_heating_comfort",
         ),
         Question(
-            key="min_c",
+            key="colder_k",
             kind=QuestionKind.NUMBER,
             derived_default=True,
-            unit="°C",
-            min=5.0,
-            max=30.0,
-            help_key="floor_heating_min",
+            unit="K",
+            min=COLDER_MIN_K,
+            max=COLDER_MAX_K,
+            help_key="floor_heating_colder",
         ),
         Question(
-            key="max_c",
+            key="warmer_k",
             kind=QuestionKind.NUMBER,
             derived_default=True,
-            unit="°C",
-            min=10.0,
-            max=40.0,
-            help_key="floor_heating_max",
+            unit="K",
+            min=0.0,
+            max=WARMER_MAX_K,
+            help_key="floor_heating_warmer",
         ),
         Question(
             key="screed_depth_mm",
@@ -331,8 +343,14 @@ QUESTIONNAIRE = Questionnaire(
             help_key="floor_heating_arrival_sources",
         ),
     ),
-    bounds=(Bounds(value="comfort_c", low="min_c", high="max_c"),),
 )
+
+
+def covering_max_c(room: str, covering: str) -> float:
+    """Return what the covering allows, the tiled bathroom's exception included."""
+    if room == "bathroom" and covering == "tile":
+        return BATHROOM_TILE_MAX_C
+    return COVERING_MAX_C[covering]
 
 
 def _heating_type(key: str, covering: str) -> HeatingType:
@@ -380,13 +398,10 @@ class FloorHeating:
         area_m2 = answers.number("area_m2")
 
         comfort_c = _or(answers.get("comfort_c"), defaults.comfort_c)
-        floor_c = _or(answers.get("min_c"), defaults.floor_c)
-        max_c = _or(
-            answers.get("max_c"),
-            BATHROOM_TILE_MAX_C
-            if room == "bathroom" and covering == "tile"
-            else COVERING_MAX_C[covering],
-        )
+        colder_k = _or(answers.get("colder_k"), defaults.colder_k)
+        warmer_k = _or(answers.get("warmer_k"), WARMER_K)
+        cover_max_c = covering_max_c(room, covering)
+        limits = limits_of(comfort_c, colder_k, warmer_k, cover_max_c=cover_max_c)
         screed_mm = _or(answers.get("screed_depth_mm"), heating.screed_mm)
         swing_k = _or(answers.get("swing_k"), 1.0 if room == "bathroom" else 1.5)
         hydronic = heating.store == "hydronic"
@@ -417,11 +432,15 @@ class FloorHeating:
             "heating_type": answers.choice("heating_type"),
             "sensor": answers.choice("sensor"),
             "comfort_c": comfort_c,
-            "floor_c": floor_c,
-            "max_c": max_c,
-            "shed_setpoint_c": floor_c,
-            "eco_setpoint_c": round(comfort_c - 2.0, 2),
-            "floor_min_limit_c": floor_c,
+            "colder_k": colder_k,
+            "warmer_k": warmer_k,
+            "cover_max_c": cover_max_c,
+            "eco_k": ECO_BELOW_COMFORT_K,
+            "floor_c": limits.floor_c,
+            "max_c": limits.bank_c,
+            "shed_setpoint_c": limits.floor_c,
+            "eco_setpoint_c": round(comfort_c - ECO_BELOW_COMFORT_K, 2),
+            "floor_min_limit_c": limits.floor_c,
             "area_m2": area_m2,
             "screed_mm": screed_mm,
             "w_per_m2": heating.w_per_m2,
@@ -430,7 +449,7 @@ class FloorHeating:
             if heating.store == "slab"
             else round(
                 RoomStore.from_volume(
-                    volume_m3=area_m2 * 2.5, max_c=max_c, min_c=floor_c
+                    volume_m3=area_m2 * 2.5, max_c=limits.bank_c, min_c=limits.floor_c
                 ).capacity_kwh_per_unit(),
                 4,
             ),
@@ -450,7 +469,7 @@ class FloorHeating:
             "phases": 1,
         }
         return Derived(
-            params=params,
+            params=with_limits(params),
             strategy=heating.strategy,
             # A `mode` thermostat's comfort option is its own setpoint: it cannot hold
             # the floor above comfort, so it only pauses (D-0724, D-0728).
@@ -463,7 +482,7 @@ class FloorHeating:
                 "covering": covering,
                 "store": heating.store,
                 "comfort_c": comfort_c,
-                "max_c": max_c,
+                "max_c": limits.bank_c,
                 "nameplate_w": nameplate_w,
                 "strategy": heating.strategy,
                 "substitutable": room != "bathroom",
